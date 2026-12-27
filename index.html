@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Validasi Pakar T9: Urutan Keparahan Profil Sambaran</title>
+<style>
+  body { font-family: "Liberation Serif", "Times New Roman", serif; color: #1a1a1a; max-width: 880px; margin: 0 auto; padding: 24px; line-height: 1.5; background: #fff; }
+  h1 { font-size: 1.6em; margin-bottom: 4px; }
+  h2 { font-size: 1.2em; margin-top: 28px; border-bottom: 1px solid #ccc; padding-bottom: 4px; }
+  .muted { color: #555; font-size: 0.95em; }
+  .box { background: #f5f7fa; border: 1px solid #d0d7e2; border-radius: 6px; padding: 14px 18px; margin: 14px 0; }
+  .placeholder { background: #fff3cd; padding: 0 3px; }
+  table { border-collapse: collapse; width: 100%; margin: 10px 0; font-size: 0.97em; }
+  th, td { border: 1px solid #bbb; padding: 6px 8px; text-align: left; }
+  th { background: #eef2f7; }
+  td.num, th.num { text-align: right; }
+  select, input[type=text], input[type=number] { font-size: 1em; padding: 4px 6px; }
+  select { min-width: 110px; }
+  .rank-row { display: flex; align-items: center; gap: 12px; margin: 6px 0; }
+  .rank-row label { width: 90px; font-weight: bold; }
+  .error { color: #b00020; font-weight: bold; margin: 12px 0; }
+  .ok { color: #0a6b2d; font-weight: bold; margin: 12px 0; }
+  button { font-size: 1em; padding: 8px 18px; border-radius: 4px; border: 1px solid #1f4e79; background: #1f4e79; color: #fff; cursor: pointer; }
+  button:hover { background: #163a5c; }
+  .radio-line label { margin-right: 14px; }
+  footer { margin-top: 32px; font-size: 0.85em; color: #666; }
+</style>
+</head>
+<body>
+
+<h1>Validasi Pakar T9: Urutan Keparahan Profil Sambaran</h1>
+<p class="muted">Penelitian disertasi Dadan Irwan, Program Doktor Informatika, Universitas Telkom. Perkiraan waktu pengerjaan: 15 menit.</p>
+
+<div class="box">
+  <p>Terima kasih atas kesediaan Bapak/Ibu/Saudara/i berpartisipasi. Penelitian ini menguji apakah urutan tingkat keparahan dari sebuah model sesuai dengan penilaian para ahli petir dan peringatan dini.</p>
+  <p><strong>Kerahasiaan.</strong> Identitas Anda tidak dicantumkan. Hasil hanya digunakan sebagai agregat. Anda dapat berhenti kapan saja tanpa konsekuensi.</p>
+  <p>Silakan pilih <strong>kotak persetujuan</strong> di bawah ini jika Anda bersedia berpartisipasi.</p>
+  <label><input type="checkbox" id="consent"> Saya bersedia berpartisipasi dan memahami penjelasan di atas.</label>
+</div>
+
+<h2>Petunjuk</h2>
+<p>Di bawah ini terdapat 20 profil sambaran hipotetis, berlabel A sampai T. Setiap profil dinyatakan dengan empat parameter:</p>
+<ul>
+  <li><strong>I</strong>: kuat arus sambaran, dalam kA.</li>
+  <li><strong>D</strong>: jarak sambaran dari lokasi pengamatan, dalam km. Nilai yang lebih kecil berarti lebih dekat.</li>
+  <li><strong>N</strong>: banyaknya sambaran dalam 5 menit (300 detik) terakhir, termasuk sambaran ini sendiri.</li>
+  <li><strong>T</strong>: jeda waktu sejak sambaran sebelumnya, dalam detik, dengan nilai maksimum 3.600 detik. Jeda yang lebih pendek berarti sambaran lebih rapat.</li>
+</ul>
+<p>Tugas Anda: <strong>urutkan 20 profil dari yang paling parah (peringkat 1) ke yang paling ringan (peringkat 20)</strong>, dengan memilih label pada setiap peringkat. Setiap label hanya boleh dipilih sekali. Tidak ada jawaban benar atau salah.</p>
+
+<h2>Profil</h2>
+<table>
+  <thead>
+    <tr><th>Label</th><th class="num">I (kA)</th><th class="num">D (km)</th><th class="num">N</th><th class="num">T</th></tr>
+  </thead>
+  <tbody id="profil-body"></tbody>
+</table>
+
+<h2>Peringkat Anda</h2>
+<p class="muted">Pilih label untuk setiap peringkat, dari yang paling parah (1) hingga yang paling ringan (20).</p>
+<div id="rank-area"></div>
+
+<h2>Data responden (opsional)</h2>
+<div class="rank-row"><label>Peran</label>
+  <select id="peran">
+    <option value="">(pilih)</option>
+    <option>Peneliti</option>
+    <option>Prakirawan</option>
+    <option>Operator sistem peringatan</option>
+    <option>Lainnya</option>
+  </select>
+</div>
+<div class="rank-row"><label>Lama pengalaman</label>
+  <input type="number" id="pengalaman" min="0" max="80" step="1" style="width:90px"> <span>tahun</span>
+</div>
+<div class="rank-row"><label>Institusi</label>
+  <input type="text" id="institusi" style="width:320px" placeholder="(boleh dikosongkan)">
+</div>
+
+<h2>Kirim</h2>
+<p class="muted">Saat dikirim, jawaban Anda dikirim ke peneliti dan juga diunduh sebagai berkas CSV sebagai cadangan.</p>
+<div id="msg"></div>
+<button id="kirim" type="button">Kirim dan unduh hasil</button>
+
+<footer>
+  Form ini tidak menyimpan identitas. Kode responden dibuat acak dan hanya tercatat di berkas unduhan.
+</footer>
+
+<script>
+  // Profil sintetis. Nilai S tidak ditampilkan dan tidak disertakan di halaman ini.
+  const PROFIL = [
+    {label:"A", I:4.89,  D:10.4, N:255, T:40.5},
+    {label:"B", I:14.63, D:14.8, N:134, T:52.2},
+    {label:"C", I:18.94, D:6.7,  N:26,  T:35.9},
+    {label:"D", I:15.8,  D:8.7,  N:17,  T:48.3},
+    {label:"E", I:3.85,  D:26.7, N:271, T:36.5},
+    {label:"F", I:2.78,  D:20.4, N:440, T:21.7},
+    {label:"G", I:21.86, D:23.0, N:121, T:11.8},
+    {label:"H", I:13.06, D:4.6,  N:72,  T:25.0},
+    {label:"I", I:9.04,  D:1.9,  N:105, T:7.6},
+    {label:"J", I:7.19,  D:3.7,  N:238, T:57.8},
+    {label:"K", I:10.91, D:21.1, N:296, T:54.3},
+    {label:"L", I:13.72, D:15.1, N:403, T:47.2},
+    {label:"M", I:17.78, D:11.8, N:208, T:12.3},
+    {label:"N", I:19.86, D:13.2, N:377, T:16.3},
+    {label:"O", I:5.76,  D:29.0, N:313, T:1.6},
+    {label:"P", I:11.79, D:0.6,  N:184, T:42.5},
+    {label:"Q", I:21.4,  D:17.4, N:170, T:18.7},
+    {label:"R", I:10.21, D:18.7, N:395, T:3.6},
+    {label:"S", I:17.3,  D:28.5, N:342, T:27.5},
+    {label:"T", I:6.57,  D:24.7, N:45,  T:32.1}
+  ];
+
+  // URL web app Google Apps Script. Isi setelah deployment dibuat.
+  const APPS_SCRIPT_URL = "[PERLU DIISI: URL web app Apps Script]";
+
+  const N_PROFIL = PROFIL.length;
+  const fmt = (x, d) => Number(x).toFixed(d).replace(".", ",");
+
+  // Tabel profil
+  const tbody = document.getElementById("profil-body");
+  PROFIL.forEach(p => {
+    const tr = document.createElement("tr");
+    tr.innerHTML = `<td>${p.label}</td><td class="num">${fmt(p.I,2)}</td><td class="num">${fmt(p.D,1)}</td><td class="num">${p.N}</td><td class="num">${fmt(p.T,1)}</td>`;
+    tbody.appendChild(tr);
+  });
+
+  // Dropdown peringkat
+  const rankArea = document.getElementById("rank-area");
+  for (let r = 1; r <= N_PROFIL; r++) {
+    const row = document.createElement("div");
+    row.className = "rank-row";
+    let opts = `<option value="">(pilih)</option>`;
+    PROFIL.forEach(p => opts += `<option value="${p.label}">${p.label}</option>`);
+    row.innerHTML = `<label for="rank-${r}">Peringkat ${r}</label><select id="rank-${r}">${opts}</select>`;
+    rankArea.appendChild(row);
+  }
+
+  function ambilPeringkat() {
+    const pilihan = [];
+    for (let r = 1; r <= N_PROFIL; r++) {
+      pilihan.push(document.getElementById(`rank-${r}`).value);
+    }
+    return pilihan;
+  }
+
+  function periksa(pilihan) {
+    if (!document.getElementById("consent").checked) {
+      return "Mohon centang persetujuan terlebih dahulu.";
+    }
+    if (pilihan.some(v => v === "")) {
+      return "Semua peringkat (1 sampai 20) harus diisi.";
+    }
+    if (new Set(pilihan).size !== N_PROFIL) {
+      return "Setiap label hanya boleh dipilih satu kali. Periksa kembali peringkat Anda.";
+    }
+    return null;
+  }
+
+  function kodeAcak() {
+    return "R" + Math.random().toString(36).slice(2, 8).toUpperCase();
+  }
+
+  document.getElementById("kirim").addEventListener("click", () => {
+    const pilihan = ambilPeringkat();
+    const galat = periksa(pilihan);
+    const msg = document.getElementById("msg");
+    if (galat) {
+      msg.className = "error";
+      msg.textContent = galat;
+      return;
+    }
+
+    const kode = kodeAcak();
+    const waktu = new Date().toISOString();
+    const peran = document.getElementById("peran").value;
+    const pengalaman = document.getElementById("pengalaman").value;
+    const institusi = document.getElementById("institusi").value.replace(/[",\n]/g, " ");
+
+    const baris = [
+      ["kode_responden", "waktu_utc", "peran", "pengalaman_tahun", "institusi", "peringkat", "label"]
+    ];
+    pilihan.forEach((label, idx) => {
+      baris.push([kode, waktu, peran, pengalaman, institusi, idx + 1, label]);
+    });
+    const csv = baris.map(r => r.map(c => `"${String(c ?? "").replace(/"/g, '""')}"`).join(",")).join("\n");
+
+    // Cadangan lokal: berkas CSV selalu diunduh, sehingga data tetap ada meski pengiriman gagal.
+    const blob = new Blob([csv], {type: "text/csv;charset=utf-8"});
+    const urlBlob = URL.createObjectURL(blob);
+    const a = document.createElement("a");
+    a.href = urlBlob;
+    a.download = `T9_${kode}.csv`;
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(urlBlob);
+
+    const payload = {
+      kode: kode,
+      waktu: waktu,
+      peran: peran,
+      pengalaman: pengalaman,
+      institusi: institusi,
+      peringkat: pilihan
+    };
+
+    if (!APPS_SCRIPT_URL || APPS_SCRIPT_URL.startsWith("[PERLU")) {
+      msg.className = "error";
+      msg.textContent = "Pengiriman belum dikonfigurasi. Berkas CSV sudah diunduh; kirimkan berkas itu kepada peneliti.";
+      return;
+    }
+
+    // mode no-cors: browser tidak dapat memverifikasi keberhasilan, jadi peneliti perlu memeriksa Sheet.
+    fetch(APPS_SCRIPT_URL, {
+      method: "POST",
+      mode: "no-cors",
+      headers: {"Content-Type": "text/plain;charset=utf-8"},
+      body: JSON.stringify(payload)
+    }).then(() => {
+      msg.className = "ok";
+      msg.textContent = `Terima kasih. Jawaban Anda sudah dikirim dan juga diunduh sebagai T9_${kode}.csv.`;
+    }).catch(() => {
+      msg.className = "error";
+      msg.textContent = `Pengiriman gagal. Berkas T9_${kode}.csv sudah diunduh; mohon kirimkan berkas tersebut kepada peneliti.`;
+    });
+  });
+</script>
+</body>
+</html>
