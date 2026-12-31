@@ -1,0 +1,836 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>⚡ Validasi Pakar T9: Urutan Keparahan Profil Sambaran</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script>
+    tailwind.config = {
+      theme: {
+        extend: {
+          fontFamily: { sans: ['Inter', 'system-ui', '-apple-system', 'sans-serif'] }
+        }
+      }
+    };
+  </script>
+  <style>
+    html { scroll-behavior: smooth; }
+    body { font-family: 'Inter', system-ui, -apple-system, sans-serif; }
+    .rank-card { transition: transform 140ms ease, box-shadow 140ms ease, border-color 140ms ease, background-color 140ms ease; }
+    .rank-card.dragging { opacity: 0.45; transform: scale(0.99); box-shadow: 0 10px 25px -5px rgba(15, 23, 42, 0.15); }
+    .rank-card.drop-above { border-top: 3px solid #4f46e5 !important; }
+    .rank-card.drop-below { border-bottom: 3px solid #4f46e5 !important; }
+    .rank-card.just-moved { background-color: #eef2ff !important; border-color: #a5b4fc !important; }
+    .table-wrap::-webkit-scrollbar { height: 6px; }
+    .table-wrap::-webkit-scrollbar-thumb { background: #cbd5e1; border-radius: 9999px; }
+  </style>
+</head>
+<body class="bg-slate-50 text-slate-800 antialiased min-h-screen flex flex-col">
+
+  <!-- Header Sticky -->
+  <header class="sticky top-0 z-[1000] bg-gradient-to-r from-slate-900/95 via-indigo-950/95 to-indigo-800/95 backdrop-blur-md text-white border-b border-indigo-400/25 shadow-lg">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-3.5 sm:py-4 flex flex-wrap items-center justify-between gap-3">
+      <div class="min-w-0 flex-1">
+        <div class="flex flex-wrap items-center gap-2 mb-1">
+          <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-white/15 border border-white/20">
+            ⚡ Instrumen Validasi Pakar
+          </span>
+          <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-amber-400/20 text-amber-100 border border-amber-300/30">
+            ⏱️ ±12–15 menit
+          </span>
+          <span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-emerald-400/20 text-emerald-100 border border-emerald-300/30">
+            📋 20 Profil (A–T)
+          </span>
+        </div>
+        <h1 class="text-lg sm:text-xl lg:text-2xl font-extrabold tracking-tight leading-snug">
+          Validasi Pakar T9: Urutan Keparahan Profil Sambaran
+        </h1>
+        <p class="mt-0.5 text-xs sm:text-sm text-indigo-100/90 leading-snug">
+          Disertasi Dadan Irwan • Program Doktor Informatika, Telkom University
+        </p>
+      </div>
+
+      <button
+        type="button"
+        id="btn-mode-peneliti"
+        class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-xl text-xs font-semibold text-indigo-100 bg-white/10 hover:bg-white/20 border border-white/20 transition-colors cursor-pointer shrink-0"
+        title="Akses khusus peneliti (memerlukan PIN)"
+      >
+        <span id="mode-peneliti-icon">🔐</span>
+        <span id="mode-peneliti-label">Mode Peneliti</span>
+      </button>
+    </div>
+  </header>
+
+  <main class="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-6 sm:py-8 space-y-6 sm:space-y-8">
+
+    <!-- Panel Khusus Peneliti -->
+    <section id="researcher-panel" class="hidden bg-white rounded-2xl border-2 border-indigo-200 shadow-md overflow-hidden" aria-label="Panel Khusus Peneliti"></section>
+
+    <!-- Persetujuan Responden -->
+    <section aria-labelledby="consent-heading" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+      <div class="flex items-start gap-3">
+        <div class="shrink-0 w-10 h-10 rounded-xl bg-indigo-50 text-xl flex items-center justify-center border border-indigo-100">
+          🛡️
+        </div>
+        <div class="flex-1">
+          <h2 id="consent-heading" class="text-base sm:text-lg font-bold text-slate-900">Penjelasan &amp; Persetujuan Partisipasi</h2>
+          <p class="mt-2 text-sm sm:text-base text-slate-600 leading-relaxed">
+            Terima kasih atas kesediaan Bapak/Ibu/Saudara/i berpartisipasi 🙏. Penelitian ini menguji kesesuaian urutan tingkat keparahan model peringatan dini petir (<strong>CE-AoI</strong>) dengan penilaian para ahli.
+          </p>
+          <p class="mt-2 text-sm sm:text-base text-slate-600 leading-relaxed">
+            <strong class="text-slate-900 font-semibold">Kerahasiaan:</strong> Identitas Anda tidak dicantumkan. Data hanya digunakan untuk analisis agregat dan Anda dapat berhenti kapan saja tanpa konsekuensi.
+          </p>
+
+          <label for="consent" class="mt-4 flex items-start sm:items-center gap-3 p-3.5 rounded-xl bg-slate-50 border border-slate-200 hover:border-indigo-300 hover:bg-indigo-50/40 cursor-pointer transition-colors">
+            <input type="checkbox" id="consent" class="mt-0.5 sm:mt-0 w-5 h-5 rounded border-slate-300 text-indigo-600 focus:ring-indigo-500 cursor-pointer shrink-0">
+            <span class="text-sm sm:text-base font-medium text-slate-800">
+              ✅ Saya bersedia berpartisipasi dan memahami penjelasan di atas.
+            </span>
+          </label>
+          <p id="consent-inline-hint" class="hidden mt-2 text-xs font-medium text-rose-600">
+            ⚠️ Wajib dicentang sebelum mengirim jawaban.
+          </p>
+        </div>
+      </div>
+    </section>
+
+    <!-- Petunjuk & Definisi Parameter -->
+    <section aria-labelledby="petunjuk-heading" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+      <h2 id="petunjuk-heading" class="text-lg sm:text-xl font-bold text-slate-900">📖 Petunjuk &amp; Definisi Parameter</h2>
+      <p class="mt-2 text-sm sm:text-base text-slate-600 leading-relaxed">
+        Di bawah ini terdapat <strong>20 profil sambaran petir hipotetis</strong>, berlabel <strong>A sampai T</strong>. Setiap profil memiliki empat parameter:
+      </p>
+
+      <div class="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+          <div class="flex items-center gap-2">
+            <span class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-slate-900 text-white text-sm font-bold">I</span>
+            <span class="text-sm font-semibold text-slate-900">⚡ Kuat Arus Sambaran (kA)</span>
+          </div>
+          <p class="mt-1.5 text-sm text-slate-600">Besarnya arus puncak sambaran. Makin besar nilai |I|, makin tinggi intensitas energinya.</p>
+        </div>
+
+        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+          <div class="flex items-center gap-2">
+            <span class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-slate-900 text-white text-sm font-bold">D</span>
+            <span class="text-sm font-semibold text-slate-900">📍 Jarak Sambaran (km)</span>
+          </div>
+          <p class="mt-1.5 text-sm text-slate-600">Jarak sambaran dari lokasi pengamatan/aset. Nilai yang lebih kecil berarti lebih dekat &amp; lebih berbahaya.</p>
+        </div>
+
+        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+          <div class="flex items-center gap-2">
+            <span class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-slate-900 text-white text-sm font-bold">N</span>
+            <span class="text-sm font-semibold text-slate-900">🌩️ Kepadatan Sambaran (cacah / 300 s)</span>
+          </div>
+          <p class="mt-1.5 text-sm text-slate-600">Jumlah sambaran dalam jendela pengamatan <strong>5 menit (300 detik)</strong> terakhir. Makin tinggi N, makin padat badainya.</p>
+        </div>
+
+        <div class="p-3.5 rounded-xl bg-slate-50 border border-slate-200">
+          <div class="flex items-center gap-2">
+            <span class="inline-flex items-center justify-center w-7 h-7 rounded-lg bg-slate-900 text-white text-sm font-bold">T</span>
+            <span class="text-sm font-semibold text-slate-900">⏱️ Jeda Antar-Sambaran (detik)</span>
+          </div>
+          <p class="mt-1.5 text-sm text-slate-600">Selang waktu sejak sambaran sebelumnya (dibatasi maks. 3.600 s). Makin kecil T, makin rapat ritme sambarannya.</p>
+        </div>
+      </div>
+
+      <div class="mt-4 p-4 rounded-xl bg-indigo-50/70 border border-indigo-200 text-sm sm:text-base text-slate-700 leading-relaxed">
+        🎯 <strong class="text-indigo-950">Tugas Anda:</strong> urutkan 20 profil dari yang <strong class="text-rose-700">🔴 paling parah (peringkat 1)</strong> hingga yang <strong class="text-emerald-700">🟢 paling ringan (peringkat 20)</strong>. Tidak ada jawaban benar atau salah.
+      </div>
+
+      <div class="mt-4 rounded-xl border border-slate-200 bg-slate-50/90 p-4">
+        <div class="flex items-center gap-2 text-sm font-bold text-slate-900">
+          <span>💡 Strategi Pengerjaan 2 Tahap (Disarankan)</span>
+        </div>
+        <div class="mt-3 grid grid-cols-1 md:grid-cols-2 gap-3 text-xs sm:text-sm text-slate-700">
+          <div class="rounded-lg bg-white border border-slate-200 p-3">
+            <div class="font-bold text-indigo-900">1️⃣ Tandai warna kelompok awal</div>
+            <p class="mt-1 text-slate-600 leading-relaxed">
+              Kelompokkan cepat tiap profil ke <span class="font-semibold text-rose-700">🔴 Tinggi</span>, <span class="font-semibold text-amber-700">🟡 Sedang</span>, atau <span class="font-semibold text-emerald-700">🟢 Rendah</span>.
+            </p>
+          </div>
+          <div class="rounded-lg bg-white border border-slate-200 p-3">
+            <div class="font-bold text-indigo-900">2️⃣ Urutkan peringkat 1 sampai 20</div>
+            <p class="mt-1 text-slate-600 leading-relaxed">
+              Klik <strong>Urutkan berdasar kelompok</strong> lalu rapikan urutan akhir via <em>drag-and-drop</em>, tombol <strong>▲ / ▼</strong>, atau menu nomor peringkat.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Tabel Referensi Collapsible -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm overflow-hidden">
+      <button type="button" id="toggle-ref-table" aria-expanded="false" aria-controls="ref-table-panel"
+        class="w-full px-5 sm:px-6 py-4 flex items-center justify-between gap-3 text-left hover:bg-slate-50 transition-colors cursor-pointer">
+        <div class="flex items-center gap-2.5">
+          <span class="text-xl">📊</span>
+          <div>
+            <span class="text-sm sm:text-base font-bold text-slate-900">Tabel Referensi (Dapat Diurutkan)</span>
+            <span class="block text-xs text-slate-500">Bandingkan rentang nilai I, D, N, dan T tanpa mengubah urutan peringkat Anda.</span>
+          </div>
+        </div>
+        <span id="ref-table-chevron" class="inline-flex items-center gap-1 text-xs font-semibold text-indigo-700 bg-indigo-50 px-2.5 py-1 rounded-full shrink-0">
+          Tampilkan ▼
+        </span>
+      </button>
+
+      <div id="ref-table-panel" class="hidden border-t border-slate-200">
+        <div class="px-5 sm:px-6 py-2.5 bg-slate-50 border-b border-slate-200 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-600">
+          <span>Klik judul kolom untuk mengurutkan naik/turun.</span>
+          <span id="ref-sort-status" class="font-medium text-slate-700">Urutan: Label (naik)</span>
+        </div>
+        <div class="table-wrap overflow-x-auto">
+          <table class="w-full text-sm text-left border-collapse">
+            <thead>
+              <tr class="bg-slate-100 text-slate-700 border-b border-slate-200">
+                <th class="px-4 py-2.5 font-semibold"><button type="button" data-sort="label" class="ref-sort-btn inline-flex items-center gap-1 hover:text-indigo-700 cursor-pointer">Label <span class="sort-ind text-indigo-600">▲</span></button></th>
+                <th class="px-4 py-2.5 font-semibold text-right"><button type="button" data-sort="I" class="ref-sort-btn inline-flex items-center gap-1 hover:text-indigo-700 ml-auto cursor-pointer">I (kA) <span class="sort-ind text-slate-400">↕</span></button></th>
+                <th class="px-4 py-2.5 font-semibold text-right"><button type="button" data-sort="D" class="ref-sort-btn inline-flex items-center gap-1 hover:text-indigo-700 ml-auto cursor-pointer">D (km) <span class="sort-ind text-slate-400">↕</span></button></th>
+                <th class="px-4 py-2.5 font-semibold text-right"><button type="button" data-sort="N" class="ref-sort-btn inline-flex items-center gap-1 hover:text-indigo-700 ml-auto cursor-pointer">N <span class="sort-ind text-slate-400">↕</span></button></th>
+                <th class="px-4 py-2.5 font-semibold text-right"><button type="button" data-sort="T" class="ref-sort-btn inline-flex items-center gap-1 hover:text-indigo-700 ml-auto cursor-pointer">T (s) <span class="sort-ind text-slate-400">↕</span></button></th>
+              </tr>
+            </thead>
+            <tbody id="ref-table-body" class="divide-y divide-slate-100"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- Daftar Peringkat Interaktif -->
+    <section aria-labelledby="ranking-heading" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+      <div class="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3 pb-4 border-b border-slate-200">
+        <div>
+          <h2 id="ranking-heading" class="text-lg sm:text-xl font-bold text-slate-900">🏆 Peringkat Anda (20 Profil)</h2>
+          <p class="mt-1 text-xs sm:text-sm text-slate-600">
+            Seret kartu, gunakan tombol <strong>▲ / ▼</strong>, atau pilih nomor peringkat dari <strong class="text-rose-700">1 (Paling Parah)</strong> hingga <strong class="text-emerald-700">20 (Paling Ringan)</strong>.
+          </p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2 shrink-0">
+          <button type="button" id="sort-by-group" class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 transition-colors cursor-pointer">
+            🗂️ Urutkan berdasar kelompok
+          </button>
+          <button type="button" id="reset-order" class="inline-flex items-center justify-center gap-1.5 px-3.5 py-2 rounded-xl text-xs sm:text-sm font-semibold text-slate-700 bg-slate-100 hover:bg-slate-200 border border-slate-200 transition-colors cursor-pointer">
+            🔄 Reset (A–T)
+          </button>
+        </div>
+      </div>
+
+      <!-- Bar Filter Kelompok -->
+      <div class="mt-3.5 flex flex-wrap items-center justify-between gap-2 bg-slate-50 border border-slate-200 rounded-xl p-2.5">
+        <div class="flex flex-wrap items-center gap-1.5" role="group" aria-label="Filter kelompok profil">
+          <button type="button" data-filter="all" class="group-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white cursor-pointer" aria-pressed="true">
+            Semua (<span id="count-all">20</span>)
+          </button>
+          <button type="button" data-filter="tinggi" class="group-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200 hover:bg-rose-100 cursor-pointer" aria-pressed="false">
+            🔴 Tinggi (<span id="count-tinggi">0</span>)
+          </button>
+          <button type="button" data-filter="sedang" class="group-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200 hover:bg-amber-100 cursor-pointer" aria-pressed="false">
+            🟡 Sedang (<span id="count-sedang">0</span>)
+          </button>
+          <button type="button" data-filter="rendah" class="group-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 hover:bg-emerald-100 cursor-pointer" aria-pressed="false">
+            🟢 Rendah (<span id="count-rendah">0</span>)
+          </button>
+          <button type="button" data-filter="none" class="group-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-700 border border-slate-300 hover:bg-slate-100 cursor-pointer" aria-pressed="false">
+            ⚪ Belum (<span id="count-none">20</span>)
+          </button>
+        </div>
+        <span id="filter-notice" class="hidden text-xs font-medium text-indigo-700">
+          ℹ️ Filter aktif: <em>drag-and-drop</em> dijeda sementara.
+        </span>
+      </div>
+
+      <!-- Legenda Skala Keparahan -->
+      <div class="mt-3 mb-4 flex items-center justify-between gap-3 text-xs font-medium text-slate-600">
+        <span>🔴 Peringkat 1 — Paling Parah</span>
+        <div class="hidden sm:block flex-1 h-1.5 rounded-full bg-gradient-to-r from-rose-500 via-amber-400 to-emerald-500 opacity-80"></div>
+        <span>Peringkat 20 — Paling Ringan 🟢</span>
+      </div>
+
+      <div class="hidden md:grid md:grid-cols-12 items-center px-3 py-1.5 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+        <div class="col-span-3">Peringkat &amp; Label</div>
+        <div class="col-span-4 grid grid-cols-4 text-right pr-2">
+          <span>I (kA)</span><span>D (km)</span><span>N</span><span>T (s)</span>
+        </div>
+        <div class="col-span-5 text-right pr-1">Kelompok &amp; Posisi</div>
+      </div>
+
+      <div id="rank-list" class="space-y-2.5" role="list" aria-label="Daftar 20 profil sambaran untuk diurutkan"></div>
+    </section>
+
+    <!-- Data Responden -->
+    <section aria-labelledby="responden-heading" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+      <h2 id="responden-heading" class="text-lg sm:text-xl font-bold text-slate-900">
+        👤 Data Responden <span class="text-sm font-normal text-slate-500">(opsional)</span>
+      </h2>
+      <div class="mt-4 grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div>
+          <label for="peran" class="block text-sm font-medium text-slate-700 mb-1.5">Peran</label>
+          <select id="peran" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <option value="">(pilih)</option>
+            <option>Peneliti</option>
+            <option>Prakirawan</option>
+            <option>Operator sistem peringatan</option>
+            <option>Lainnya</option>
+          </select>
+        </div>
+        <div>
+          <label for="pengalaman" class="block text-sm font-medium text-slate-700 mb-1.5">Lama pengalaman</label>
+          <div class="relative flex items-center">
+            <input type="number" id="pengalaman" min="0" max="80" step="1" placeholder="0" class="w-full rounded-xl border border-slate-300 bg-white pl-3 pr-14 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+            <span class="absolute right-3 text-sm text-slate-500 pointer-events-none">tahun</span>
+          </div>
+        </div>
+        <div>
+          <label for="institusi" class="block text-sm font-medium text-slate-700 mb-1.5">Institusi</label>
+          <input type="text" id="institusi" placeholder="(boleh dikosongkan)" class="w-full rounded-xl border border-slate-300 bg-white px-3 py-2.5 text-sm text-slate-800 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+        </div>
+      </div>
+    </section>
+
+    <!-- Kirim Section -->
+    <section aria-labelledby="kirim-heading" class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+      <h2 id="kirim-heading" class="text-lg sm:text-xl font-bold text-slate-900">🚀 Kirim Jawaban</h2>
+      <p class="mt-1.5 text-sm sm:text-base text-slate-600">
+        Saat dikirim, jawaban Anda otomatis tercatat di <strong>Google Sheets peneliti</strong> dan diunduh sebagai berkas CSV cadangan.
+      </p>
+
+      <div id="msg" class="hidden mt-4 rounded-xl p-4 text-sm font-medium" role="status" aria-live="polite"></div>
+
+      <div class="mt-5 flex flex-wrap items-center gap-3">
+        <button id="kirim" type="button" class="inline-flex items-center justify-center gap-2 px-6 py-3 rounded-xl text-sm sm:text-base font-semibold text-white bg-indigo-700 hover:bg-indigo-800 active:scale-[0.99] shadow-sm transition-all cursor-pointer">
+          📨 Kirim dan Unduh Hasil
+        </button>
+        <button id="redownload-csv" type="button" class="hidden inline-flex items-center justify-center gap-2 px-4 py-3 rounded-xl text-sm font-semibold text-indigo-700 bg-indigo-50 hover:bg-indigo-100 border border-indigo-200 transition-colors cursor-pointer">
+          ⬇️ Unduh Ulang CSV
+        </button>
+      </div>
+    </section>
+
+  </main>
+
+  <footer class="mt-auto border-t border-slate-200 bg-white">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-5 text-center sm:text-left text-xs sm:text-sm text-slate-500">
+      🔒 Form ini tidak menyimpan identitas pribadi. Kode responden dibuat acak.
+    </div>
+  </footer>
+
+  <!-- Modal PIN Peneliti -->
+  <div id="pin-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center p-4 bg-slate-900/60 backdrop-blur-sm" role="dialog" aria-modal="true" aria-labelledby="pin-modal-title">
+    <div class="w-full max-w-sm bg-white rounded-2xl shadow-xl border border-slate-200 p-6">
+      <div class="flex items-center justify-between gap-3">
+        <h3 id="pin-modal-title" class="text-base font-bold text-slate-900">🔐 Akses Mode Peneliti</h3>
+        <button type="button" id="pin-modal-close" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-600 hover:bg-slate-100 cursor-pointer" aria-label="Tutup modal">✕</button>
+      </div>
+      <p class="mt-3 text-sm text-slate-600">
+        Masukkan PIN peneliti untuk membuka kunci jawaban (<code class="text-xs bg-slate-100 px-1 py-0.5 rounded">S_kunci_internal</code>) dan evaluasi otomatis.
+      </p>
+      <form id="pin-form" class="mt-4 space-y-3">
+        <div>
+          <label for="pin-input" class="block text-xs font-semibold uppercase tracking-wider text-slate-500 mb-1">PIN Peneliti</label>
+          <input type="password" id="pin-input" autocomplete="off" placeholder="Masukkan PIN..." class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-sm text-slate-900 focus:outline-none focus:ring-2 focus:ring-indigo-500">
+        </div>
+        <p id="pin-error" class="hidden text-xs font-semibold text-rose-600"></p>
+        <div class="flex items-center justify-end gap-2 pt-1">
+          <button type="button" id="pin-cancel" class="px-4 py-2 rounded-xl text-sm font-medium text-slate-700 bg-slate-100 hover:bg-slate-200 cursor-pointer">Batal</button>
+          <button type="submit" class="px-4 py-2 rounded-xl text-sm font-semibold text-white bg-indigo-700 hover:bg-indigo-800 cursor-pointer">Buka Kunci</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // 20 profil sambaran sesuai Instrumen_T9_Validasi_Pakar.docx (A - T)
+    const PROFIL = [
+      {label:"A", I:4.89,  D:10.4, N:255, T:40.5},
+      {label:"B", I:14.63, D:14.8, N:134, T:52.2},
+      {label:"C", I:18.94, D:6.7,  N:26,  T:35.9},
+      {label:"D", I:15.80, D:8.7,  N:17,  T:48.3},
+      {label:"E", I:3.85,  D:26.7, N:271, T:36.5},
+      {label:"F", I:2.78,  D:20.4, N:440, T:21.7},
+      {label:"G", I:21.86, D:23.0, N:121, T:11.8},
+      {label:"H", I:13.06, D:4.6,  N:72,  T:25.0},
+      {label:"I", I:9.04,  D:1.9,  N:105, T:7.6},
+      {label:"J", I:7.19,  D:3.7,  N:238, T:57.8},
+      {label:"K", I:10.91, D:21.1, N:296, T:54.3},
+      {label:"L", I:13.72, D:15.1, N:403, T:47.2},
+      {label:"M", I:17.78, D:11.8, N:208, T:12.3},
+      {label:"N", I:19.86, D:13.2, N:377, T:16.3},
+      {label:"O", I:5.76,  D:29.0, N:313, T:1.6},
+      {label:"P", I:11.79, D:0.6,  N:184, T:42.5},
+      {label:"Q", I:21.40, D:17.4, N:170, T:18.7},
+      {label:"R", I:10.21, D:18.7, N:395, T:3.6},
+      {label:"S", I:17.30, D:28.5, N:342, T:27.5},
+      {label:"T", I:6.57,  D:24.7, N:45,  T:32.1}
+    ];
+
+    // URL Web App Google Apps Script (tanpa tanda kurung siku)
+    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbzgKfXJL7jqhJ_AI6QJUHVeCJVmzZX9Mw7fYoG7MtEKLBo4TT2vSup3C3auwp_1uHRHfw/exec";
+
+    // Keamanan Mode Peneliti (Default PIN: "2026")
+    function simpleHash(str) {
+      let h = 0x811c9dc5;
+      for (let i = 0; i < str.length; i++) {
+        h ^= str.charCodeAt(i);
+        h = Math.imul(h, 0x01000193);
+      }
+      return (h >>> 0).toString(16).padStart(8, "0");
+    }
+    const RESEARCHER_PIN_HASH = simpleHash("2026");
+
+    // Kunci internal 20 profil ter-obfuscate (XOR 0x5A5A, N99=445, I=[1.92,22.85], D=30, T=60, w=[0.35,0.35,0.15,0.15])
+    const _OBF_MASK = 0x5A5A;
+    const _OBF_LABELS = "ABCDEFGHIJKLMNOPQRST";
+    const _OBF_VALUES = [19064, 19355, 16948, 20089, 21243, 21538, 19678, 19810, 19887, 18589, 21560, 20308, 16471, 18112, 22160, 19872, 17127, 20252, 18482, 21151];
+
+    function decodeInternalKey() {
+      const map = {};
+      for (let i = 0; i < _OBF_LABELS.length; i++) {
+        map[_OBF_LABELS[i]] = (_OBF_VALUES[i] ^ _OBF_MASK) / 10000;
+      }
+      return map;
+    }
+
+    const N_PROFIL = PROFIL.length;
+    const fmt = (x, d) => Number(x).toFixed(d).replace(".", ",");
+    const fmtStat = (val, d = 3) => Number(val).toFixed(d).replace(".", ",");
+
+    let urutan = PROFIL.map(p => ({ ...p }));
+    let kelompokMap = {};
+    PROFIL.forEach(p => { kelompokMap[p.label] = "none"; });
+    let activeFilter = "all";
+    let draggedIndex = null;
+    let lastMovedLabel = null;
+    let lastBackup = null;
+    let isResearcherUnlocked = false;
+    let internalKeyMap = null;
+    let internalKeySorted = null;
+    let internalRankByLabel = null;
+    let csvResults = [];
+    const GROUP_PRIORITY = { tinggi: 0, sedang: 1, rendah: 2, none: 3 };
+
+    function groupCardStyle(grp) {
+      if (grp === "tinggi") return "border-rose-300 bg-rose-50/40 hover:border-rose-400";
+      if (grp === "sedang") return "border-amber-300 bg-amber-50/40 hover:border-amber-400";
+      if (grp === "rendah") return "border-emerald-300 bg-emerald-50/40 hover:border-emerald-400";
+      return "border-slate-200 bg-white hover:border-indigo-300";
+    }
+
+    function updateGroupCounts() {
+      const counts = { tinggi: 0, sedang: 0, rendah: 0, none: 0 };
+      Object.values(kelompokMap).forEach(g => { counts[g] = (counts[g] || 0) + 1; });
+      document.getElementById("count-all").textContent = String(N_PROFIL);
+      document.getElementById("count-tinggi").textContent = String(counts.tinggi);
+      document.getElementById("count-sedang").textContent = String(counts.sedang);
+      document.getElementById("count-rendah").textContent = String(counts.rendah);
+      document.getElementById("count-none").textContent = String(counts.none);
+    }
+
+    function computeMetrics(respondentOrderLabels, keyRankMap) {
+      const rankMap = keyRankMap || internalRankByLabel;
+      if (!rankMap) return null;
+      const n = respondentOrderLabels.length;
+      if (n !== N_PROFIL) return null;
+      const pairs = [];
+      let sumD2 = 0, sumAbsD = 0;
+      for (let i = 0; i < n; i++) {
+        const label = respondentOrderLabels[i];
+        const x = rankMap[label];
+        if (!x) return null;
+        const y = i + 1;
+        const d = x - y;
+        sumD2 += d * d;
+        sumAbsD += Math.abs(d);
+        pairs.push([x, y]);
+      }
+      const rho = 1 - (6 * sumD2) / (n * (n * n - 1));
+      let concordant = 0, discordant = 0;
+      for (let i = 0; i < n; i++) {
+        for (let j = i + 1; j < n; j++) {
+          const prod = (pairs[i][0] - pairs[j][0]) * (pairs[i][1] - pairs[j][1]);
+          if (prod > 0) concordant++;
+          else if (prod < 0) discordant++;
+        }
+      }
+      const tau = (concordant - discordant) / ((n * (n - 1)) / 2);
+      const mae = sumAbsD / n;
+      return { rho, tau, mae };
+    }
+
+    function rankBadgeStyle(rank) {
+      if (rank === 1) return "bg-rose-600 text-white ring-2 ring-rose-200";
+      if (rank <= 7) return "bg-rose-500 text-white";
+      if (rank <= 14) return "bg-amber-400 text-slate-900";
+      if (rank < N_PROFIL) return "bg-emerald-500 text-white";
+      return "bg-emerald-700 text-white ring-2 ring-emerald-200";
+    }
+
+    function renderRankList() {
+      updateGroupCounts();
+      const container = document.getElementById("rank-list");
+      container.innerHTML = "";
+      const isFiltered = activeFilter !== "all";
+      document.getElementById("filter-notice").classList.toggle("hidden", !isFiltered);
+
+      urutan.forEach((p, idx) => {
+        const grp = kelompokMap[p.label] || "none";
+        if (isFiltered && grp !== activeFilter) return;
+        const rank = idx + 1;
+        const card = document.createElement("div");
+        card.setAttribute("role", "listitem");
+        card.setAttribute("draggable", isFiltered ? "false" : "true");
+        card.dataset.index = idx;
+        card.className = `rank-card grid grid-cols-1 md:grid-cols-12 items-center gap-3 p-3 sm:px-4 sm:py-3 rounded-xl border ${groupCardStyle(grp)} hover:shadow-sm ${isFiltered ? "" : "cursor-grab active:cursor-grabbing"}`;
+        if (lastMovedLabel && p.label === lastMovedLabel) card.classList.add("just-moved");
+
+        let moveOptions = "";
+        for (let r = 1; r <= N_PROFIL; r++) {
+          moveOptions += `<option value="${r}" ${r === rank ? "selected" : ""}>#${r}</option>`;
+        }
+
+        const edgeTag = rank === 1
+          ? `<span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200">🔴 Parah</span>`
+          : (rank === N_PROFIL ? `<span class="hidden sm:inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">🟢 Ringan</span>` : "");
+
+        card.innerHTML = `
+          <div class="md:col-span-3 flex items-center justify-between md:justify-start gap-2">
+            <div class="flex items-center gap-2">
+              <span class="text-slate-400 select-none ${isFiltered ? "opacity-30" : ""}">⠿</span>
+              <span class="inline-flex items-center justify-center w-8 h-8 rounded-full text-sm font-bold shrink-0 ${rankBadgeStyle(rank)}">${rank}</span>
+              <span class="inline-flex items-center justify-center w-9 h-9 rounded-lg bg-white border border-slate-300 text-slate-900 font-extrabold text-base shrink-0">${p.label}</span>
+              ${edgeTag}
+            </div>
+          </div>
+          <div class="md:col-span-4 grid grid-cols-4 gap-2 bg-white/80 md:bg-transparent rounded-lg p-2.5 md:p-0 text-right tabular-nums">
+            <div><span class="block md:hidden text-[10px] font-semibold uppercase text-slate-400">I (kA)</span><span class="text-sm font-semibold text-slate-800">${fmt(p.I, 2)}</span></div>
+            <div><span class="block md:hidden text-[10px] font-semibold uppercase text-slate-400">D (km)</span><span class="text-sm font-semibold text-slate-800">${fmt(p.D, 1)}</span></div>
+            <div><span class="block md:hidden text-[10px] font-semibold uppercase text-slate-400">N</span><span class="text-sm font-semibold text-slate-800">${p.N}</span></div>
+            <div><span class="block md:hidden text-[10px] font-semibold uppercase text-slate-400">T (s)</span><span class="text-sm font-semibold text-slate-800">${fmt(p.T, 1)}</span></div>
+          </div>
+          <div class="md:col-span-5 flex flex-wrap items-center justify-between md:justify-end gap-1.5">
+            <div class="inline-flex items-center gap-1" role="group">
+              <button type="button" data-label="${p.label}" data-grp="tinggi" class="grp-btn px-2 py-1 rounded-md text-[11px] font-semibold border cursor-pointer ${grp === "tinggi" ? "bg-rose-600 text-white border-rose-600" : "bg-white text-rose-700 border-rose-200 hover:bg-rose-50"}">Tinggi</button>
+              <button type="button" data-label="${p.label}" data-grp="sedang" class="grp-btn px-2 py-1 rounded-md text-[11px] font-semibold border cursor-pointer ${grp === "sedang" ? "bg-amber-500 text-slate-950 border-amber-500" : "bg-white text-amber-800 border-amber-200 hover:bg-amber-50"}">Sedang</button>
+              <button type="button" data-label="${p.label}" data-grp="rendah" class="grp-btn px-2 py-1 rounded-md text-[11px] font-semibold border cursor-pointer ${grp === "rendah" ? "bg-emerald-600 text-white border-emerald-600" : "bg-white text-emerald-700 border-emerald-200 hover:bg-emerald-50"}">Rendah</button>
+            </div>
+            <div class="inline-flex items-center gap-1">
+              <select data-index="${idx}" class="move-select rounded-lg border border-slate-200 bg-white px-2 py-1.5 text-xs font-semibold text-slate-700 cursor-pointer">${moveOptions}</select>
+              <button type="button" data-action="up" data-index="${idx}" ${idx === 0 ? "disabled" : ""} class="move-btn inline-flex items-center justify-center w-8 h-8 rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-indigo-50 disabled:opacity-35 cursor-pointer">▲</button>
+              <button type="button" data-action="down" data-index="${idx}" ${idx === N_PROFIL - 1 ? "disabled" : ""} class="move-btn inline-flex items-center justify-center w-8 h-8 rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-indigo-50 disabled:opacity-35 cursor-pointer">▼</button>
+            </div>
+          </div>
+        `;
+
+        if (!isFiltered) {
+          card.addEventListener("dragstart", onDragStart);
+          card.addEventListener("dragover", onDragOver);
+          card.addEventListener("dragleave", onDragLeave);
+          card.addEventListener("drop", onDrop);
+          card.addEventListener("dragend", onDragEnd);
+        }
+        container.appendChild(card);
+      });
+
+      if (container.children.length === 0) {
+        container.innerHTML = `<div class="p-6 text-center text-sm text-slate-500 bg-slate-50 rounded-xl border border-dashed border-slate-300">Tidak ada profil pada kelompok filter ini.</div>`;
+      }
+
+      if (lastMovedLabel) {
+        setTimeout(() => {
+          lastMovedLabel = null;
+          document.querySelectorAll(".rank-card.just-moved").forEach(el => el.classList.remove("just-moved"));
+        }, 700);
+      }
+
+      container.querySelectorAll(".grp-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const lbl = btn.dataset.label, g = btn.dataset.grp;
+          kelompokMap[lbl] = kelompokMap[lbl] === g ? "none" : g;
+          renderRankList();
+          renderRefTable();
+        });
+      });
+      container.querySelectorAll(".move-btn").forEach(btn => {
+        btn.addEventListener("click", () => {
+          const i = Number(btn.dataset.index);
+          if (btn.dataset.action === "up" && i > 0) moveItem(i, i - 1);
+          else if (btn.dataset.action === "down" && i < N_PROFIL - 1) moveItem(i, i + 1);
+        });
+      });
+      container.querySelectorAll(".move-select").forEach(sel => {
+        sel.addEventListener("change", () => {
+          const fromIdx = Number(sel.dataset.index), toIdx = Number(sel.value) - 1;
+          if (fromIdx !== toIdx) moveItem(fromIdx, toIdx);
+        });
+      });
+
+      if (isResearcherUnlocked) updateLiveResearcherMetrics();
+    }
+
+    document.querySelectorAll(".group-filter-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        activeFilter = btn.dataset.filter;
+        document.querySelectorAll(".group-filter-btn").forEach(b => {
+          const isActive = b.dataset.filter === activeFilter;
+          b.setAttribute("aria-pressed", String(isActive));
+          if (b.dataset.filter === "all") b.className = isActive ? "group-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-900 text-white cursor-pointer" : "group-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-700 border border-slate-300 cursor-pointer";
+          else if (b.dataset.filter === "tinggi") b.className = isActive ? "group-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-600 text-white cursor-pointer" : "group-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-rose-50 text-rose-700 border border-rose-200 cursor-pointer";
+          else if (b.dataset.filter === "sedang") b.className = isActive ? "group-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-500 text-slate-950 cursor-pointer" : "group-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-50 text-amber-800 border border-amber-200 cursor-pointer";
+          else if (b.dataset.filter === "rendah") b.className = isActive ? "group-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-600 text-white cursor-pointer" : "group-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200 cursor-pointer";
+          else b.className = isActive ? "group-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-slate-700 text-white cursor-pointer" : "group-filter-btn px-3 py-1.5 rounded-lg text-xs font-semibold bg-white text-slate-700 border border-slate-300 cursor-pointer";
+        });
+        renderRankList();
+      });
+    });
+
+    document.getElementById("sort-by-group").addEventListener("click", () => {
+      activeFilter = "all";
+      document.querySelector('.group-filter-btn[data-filter="all"]').click();
+      urutan.sort((a, b) => {
+        const pa = GROUP_PRIORITY[kelompokMap[a.label] || "none"];
+        const pb = GROUP_PRIORITY[kelompokMap[b.label] || "none"];
+        return pa !== pb ? pa - pb : a.label.localeCompare(b.label);
+      });
+      renderRankList();
+    });
+
+    function moveItem(fromIndex, toIndex) {
+      const [item] = urutan.splice(fromIndex, 1);
+      urutan.splice(toIndex, 0, item);
+      lastMovedLabel = item.label;
+      renderRankList();
+    }
+    function onDragStart(e) { draggedIndex = Number(this.dataset.index); this.classList.add("dragging"); e.dataTransfer.effectAllowed = "move"; }
+    function onDragOver(e) {
+      e.preventDefault();
+      const targetIndex = Number(this.dataset.index);
+      if (draggedIndex === null || targetIndex === draggedIndex) return;
+      const rect = this.getBoundingClientRect();
+      this.classList.remove("drop-above", "drop-below");
+      this.classList.add(e.clientY > rect.top + rect.height / 2 ? "drop-below" : "drop-above");
+    }
+    function onDragLeave() { this.classList.remove("drop-above", "drop-below"); }
+    function onDrop(e) {
+      e.preventDefault();
+      const targetIndex = Number(this.dataset.index);
+      const isBelow = e.clientY > this.getBoundingClientRect().top + this.getBoundingClientRect().height / 2;
+      this.classList.remove("drop-above", "drop-below");
+      if (draggedIndex === null || targetIndex === draggedIndex) return;
+      let insertIndex = isBelow ? targetIndex + 1 : targetIndex;
+      if (draggedIndex < insertIndex) insertIndex -= 1;
+      moveItem(draggedIndex, insertIndex);
+    }
+    function onDragEnd() { draggedIndex = null; document.querySelectorAll(".rank-card").forEach(el => el.classList.remove("dragging", "drop-above", "drop-below")); }
+
+    document.getElementById("reset-order").addEventListener("click", () => {
+      urutan = PROFIL.map(p => ({ ...p }));
+      Object.keys(kelompokMap).forEach(k => { kelompokMap[k] = "none"; });
+      activeFilter = "all"; lastMovedLabel = null;
+      renderRankList(); renderRefTable();
+    });
+
+    // Tabel Referensi
+    let refSortKey = "label", refSortDir = "asc";
+    function renderRefTable() {
+      const sorted = [...PROFIL].sort((a, b) => {
+        if (refSortKey === "label") return refSortDir === "asc" ? a.label.localeCompare(b.label) : b.label.localeCompare(a.label);
+        return refSortDir === "asc" ? a[refSortKey] - b[refSortKey] : b[refSortKey] - a[refSortKey];
+      });
+      const badgeMap = {
+        tinggi: `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-100 text-rose-700">🔴 Tinggi</span>`,
+        sedang: `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-800">🟡 Sedang</span>`,
+        rendah: `<span class="px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-100 text-emerald-700">🟢 Rendah</span>`,
+        none: `<span class="px-2 py-0.5 rounded-full text-[11px] bg-slate-100 text-slate-500">⚪ Belum</span>`
+      };
+      document.getElementById("ref-table-body").innerHTML = sorted.map(p => {
+        const grp = kelompokMap[p.label] || "none";
+        return `<tr><td class="px-4 py-2 font-bold text-slate-900">${p.label} ${badgeMap[grp]}</td><td class="px-4 py-2 text-right tabular-nums">${fmt(p.I, 2)}</td><td class="px-4 py-2 text-right tabular-nums">${fmt(p.D, 1)}</td><td class="px-4 py-2 text-right tabular-nums">${p.N}</td><td class="px-4 py-2 text-right tabular-nums">${fmt(p.T, 1)}</td></tr>`;
+      }).join("");
+      document.getElementById("ref-sort-status").textContent = `Urutan: ${refSortKey} (${refSortDir === "asc" ? "naik" : "turun"})`;
+    }
+    document.querySelectorAll(".ref-sort-btn").forEach(btn => {
+      btn.addEventListener("click", () => {
+        const k = btn.dataset.sort;
+        refSortDir = refSortKey === k ? (refSortDir === "asc" ? "desc" : "asc") : (k === "label" ? "asc" : "desc");
+        refSortKey = k; renderRefTable();
+      });
+    });
+    document.getElementById("toggle-ref-table").addEventListener("click", () => {
+      const isHidden = document.getElementById("ref-table-panel").classList.toggle("hidden");
+      document.getElementById("ref-table-chevron").textContent = isHidden ? "Tampilkan ▼" : "Sembunyikan ▲";
+    });
+
+    // Mode Peneliti
+    const pinModal = document.getElementById("pin-modal");
+    const researcherPanel = document.getElementById("researcher-panel");
+
+    function unlockResearcherMode() {
+      internalKeyMap = decodeInternalKey();
+      internalKeySorted = PROFIL.map(p => ({ ...p, S: internalKeyMap[p.label] })).sort((a, b) => b.S - a.S);
+      internalRankByLabel = {};
+      internalKeySorted.forEach((item, idx) => { item.kunciRank = idx + 1; internalRankByLabel[item.label] = idx + 1; });
+      isResearcherUnlocked = true;
+      document.getElementById("mode-peneliti-label").textContent = "Panel Peneliti Terbuka";
+      document.getElementById("mode-peneliti-icon").textContent = "🔓";
+      renderResearcherPanel();
+      researcherPanel.classList.remove("hidden");
+      researcherPanel.scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    function lockResearcherMode() {
+      isResearcherUnlocked = false;
+      researcherPanel.innerHTML = "";
+      researcherPanel.classList.add("hidden");
+      document.getElementById("mode-peneliti-label").textContent = "Mode Peneliti";
+      document.getElementById("mode-peneliti-icon").textContent = "🔐";
+    }
+
+    function updateLiveResearcherMetrics() {
+      const m = computeMetrics(urutan.map(p => p.label));
+      if (!m) return;
+      document.getElementById("live-rho").textContent = fmtStat(m.rho, 4);
+      document.getElementById("live-tau").textContent = fmtStat(m.tau, 4);
+      document.getElementById("live-mae").textContent = fmtStat(m.mae, 2);
+    }
+
+    function renderResearcherPanel() {
+      const m = computeMetrics(urutan.map(p => p.label)) || { rho: 0, tau: 0, mae: 0 };
+      const keyRows = internalKeySorted.map(item => `
+        <tr class="hover:bg-indigo-50/40">
+          <td class="px-3 py-2 font-bold text-indigo-900 text-center">${item.kunciRank}</td>
+          <td class="px-3 py-2 font-extrabold text-slate-900">${item.label}</td>
+          <td class="px-3 py-2 text-right tabular-nums">${fmt(item.I, 2)}</td>
+          <td class="px-3 py-2 text-right tabular-nums">${fmt(item.D, 1)}</td>
+          <td class="px-3 py-2 text-right tabular-nums">${item.N}</td>
+          <td class="px-3 py-2 text-right tabular-nums">${fmt(item.T, 1)}</td>
+          <td class="px-3 py-2 text-right tabular-nums font-bold text-indigo-700">${fmt(item.S, 4)}</td>
+        </tr>`).join("");
+
+      researcherPanel.innerHTML = `
+        <div class="bg-indigo-950 text-white px-5 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold">🔓 Panel Peneliti — Kunci Internal T9 (20 Profil)</h2>
+            <p class="text-xs text-indigo-200 mt-0.5">Kunci dihitung dengan I=[1,92–22,85 kA], D≤30 km, N₉₉=445, T≤60 s, bobot (0,35; 0,35; 0,15; 0,15).</p>
+          </div>
+          <button type="button" id="btn-lock-researcher" class="px-3.5 py-2 rounded-xl text-xs font-semibold bg-white/15 hover:bg-white/25 cursor-pointer">🔒 Kunci Kembali</button>
+        </div>
+        <div class="p-5 sm:p-6 space-y-6">
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="p-4 rounded-xl bg-indigo-50 border border-indigo-200"><span class="text-xs font-semibold uppercase text-indigo-700">Spearman ρ</span><span id="live-rho" class="mt-1 block text-2xl font-extrabold text-indigo-950">${fmtStat(m.rho, 4)}</span></div>
+            <div class="p-4 rounded-xl bg-indigo-50 border border-indigo-200"><span class="text-xs font-semibold uppercase text-indigo-700">Kendall τ</span><span id="live-tau" class="mt-1 block text-2xl font-extrabold text-indigo-950">${fmtStat(m.tau, 4)}</span></div>
+            <div class="p-4 rounded-xl bg-slate-50 border border-slate-200"><span class="text-xs font-semibold uppercase text-slate-600">MAE Peringkat</span><span id="live-mae" class="mt-1 block text-2xl font-extrabold text-slate-900">${fmtStat(m.mae, 2)}</span></div>
+          </div>
+          <div class="table-wrap overflow-x-auto rounded-xl border border-slate-200">
+            <table class="w-full text-xs sm:text-sm text-left border-collapse">
+              <thead><tr class="bg-slate-100 text-slate-700 border-b border-slate-200"><th class="px-3 py-2 text-center">Rank</th><th class="px-3 py-2">Label</th><th class="px-3 py-2 text-right">I (kA)</th><th class="px-3 py-2 text-right">D (km)</th><th class="px-3 py-2 text-right">N</th><th class="px-3 py-2 text-right">T (s)</th><th class="px-3 py-2 text-right">S_kunci</th></tr></thead>
+              <tbody class="divide-y divide-slate-100">${keyRows}</tbody>
+            </table>
+          </div>
+        </div>`;
+      document.getElementById("btn-lock-researcher").addEventListener("click", lockResearcherMode);
+    }
+
+    document.getElementById("btn-mode-peneliti").addEventListener("click", () => {
+      if (isResearcherUnlocked) researcherPanel.scrollIntoView({ behavior: "smooth", block: "start" });
+      else { document.getElementById("pin-input").value = ""; document.getElementById("pin-error").classList.add("hidden"); pinModal.classList.remove("hidden"); }
+    });
+    document.getElementById("pin-modal-close").addEventListener("click", () => pinModal.classList.add("hidden"));
+    document.getElementById("pin-cancel").addEventListener("click", () => pinModal.classList.add("hidden"));
+    document.getElementById("pin-form").addEventListener("submit", (e) => {
+      e.preventDefault();
+      if (simpleHash(document.getElementById("pin-input").value.trim()) === RESEARCHER_PIN_HASH) {
+        pinModal.classList.add("hidden");
+        unlockResearcherMode();
+      } else {
+        document.getElementById("pin-error").textContent = "PIN tidak valid.";
+        document.getElementById("pin-error").classList.remove("hidden");
+      }
+    });
+
+    // Pengiriman ke Google Sheets + Unduh CSV
+    function showMessage(type, htmlContent) {
+      const msg = document.getElementById("msg");
+      msg.className = "mt-4 rounded-xl p-4 text-sm font-medium border " + (
+        type === "error" ? "bg-rose-50 text-rose-800 border-rose-200" :
+        type === "warn" ? "bg-amber-50 text-amber-900 border-amber-200" :
+        "bg-emerald-50 text-emerald-800 border-emerald-200"
+      );
+      msg.innerHTML = htmlContent;
+    }
+
+    function unduhCsv(csvContent, filename) {
+      const blob = new Blob([csvContent], { type: "text/csv;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = filename;
+      document.body.appendChild(a); a.click(); a.remove();
+      URL.revokeObjectURL(url);
+    }
+
+    document.getElementById("redownload-csv").addEventListener("click", () => {
+      if (lastBackup) unduhCsv(lastBackup.csv, lastBackup.filename);
+    });
+
+    document.getElementById("kirim").addEventListener("click", () => {
+      const pilihan = urutan.map(p => p.label);
+      if (!document.getElementById("consent").checked) {
+        showMessage("error", "⚠️ Mohon centang persetujuan terlebih dahulu.");
+        document.getElementById("consent-inline-hint").classList.remove("hidden");
+        document.getElementById("consent").scrollIntoView({ behavior: "smooth", block: "center" });
+        return;
+      }
+
+      const keyMap = decodeInternalKey();
+      const sortedKey = PROFIL.map(p => ({ label: p.label, S: keyMap[p.label] })).sort((a, b) => b.S - a.S);
+      const keyRankMap = {};
+      sortedKey.forEach((item, idx) => { keyRankMap[item.label] = idx + 1; });
+      const autoMetrics = computeMetrics(pilihan, keyRankMap);
+
+      const kode = "R" + Math.random().toString(36).slice(2, 8).toUpperCase();
+      const waktu = new Date().toISOString();
+      const peran = document.getElementById("peran").value;
+      const pengalaman = document.getElementById("pengalaman").value;
+      const institusi = document.getElementById("institusi").value.replace(/[",\n]/g, " ");
+
+      const baris = [["kode_responden", "waktu_utc", "peran", "pengalaman_tahun", "institusi", "peringkat", "label", "kelompok_awal"]];
+      pilihan.forEach((label, idx) => {
+        baris.push([kode, waktu, peran, pengalaman, institusi, idx + 1, label, kelompokMap[label] || "none"]);
+      });
+      const csv = baris.map(r => r.map(c => `"${String(c ?? "").replace(/"/g, '""')}"`).join(",")).join("\n");
+      const filename = `T9_${kode}.csv`;
+      lastBackup = { csv, filename };
+      unduhCsv(csv, filename);
+      document.getElementById("redownload-csv").classList.remove("hidden");
+
+      const payload = {
+        kode, waktu, peran, pengalaman, institusi,
+        peringkat: pilihan,
+        kelompok: pilihan.map(l => kelompokMap[l] || "none"),
+        spearman_rho: autoMetrics ? Number(autoMetrics.rho.toFixed(4)) : null,
+        kendall_tau: autoMetrics ? Number(autoMetrics.tau.toFixed(4)) : null,
+        mae_rank: autoMetrics ? Number(autoMetrics.mae.toFixed(2)) : null
+      };
+
+      fetch(APPS_SCRIPT_URL, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(payload)
+      }).then(() => {
+        showMessage("ok", `✅ Terima kasih! Jawaban berhasil dikirim ke peneliti dan diunduh sebagai <strong>${filename}</strong> (kode: <strong>${kode}</strong>).`);
+      }).catch(() => {
+        showMessage("error", `⚠️ Pengiriman ke Google Sheets gagal. Berkas cadangan <strong>${filename}</strong> sudah diunduh.`);
+      });
+    });
+
+    renderRefTable();
+    renderRankList();
+  </script>
+</body>
+</html>
