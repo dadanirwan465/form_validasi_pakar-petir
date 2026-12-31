@@ -1,0 +1,647 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>⚡ Validasi Pakar T9 — Urutan Keparahan Profil Sambaran</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    body { font-family: 'Plus Jakarta Sans', system-ui, sans-serif; }
+    .rank-card { transition: transform 140ms ease, box-shadow 140ms ease, border-color 140ms ease; }
+    .rank-card.dragging { opacity: 0.45; transform: scale(0.98); }
+    .rank-card.drop-above { border-top: 3px solid #6366f1 !important; }
+    .rank-card.drop-below { border-bottom: 3px solid #6366f1 !important; }
+    .just-moved { animation: pulseBg 0.7s ease; }
+    @keyframes pulseBg { 0% { background-color: #e0e7ff; } 100% { background-color: white; } }
+  </style>
+</head>
+<body class="bg-gradient-to-br from-slate-50 via-indigo-50/40 to-amber-50/30 text-slate-800 min-h-screen flex flex-col">
+
+  <!-- Sticky Header -->
+  <header class="sticky top-0 z-40 bg-gradient-to-r from-indigo-900 via-indigo-800 to-blue-800 text-white shadow-lg border-b border-indigo-400/30">
+    <div class="max-w-5xl mx-auto px-4 sm:px-6 py-3.5 flex flex-wrap items-center justify-between gap-3">
+      <div>
+        <div class="flex flex-wrap items-center gap-2 mb-1">
+          <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-400 text-slate-900">⚡ Validasi Pakar T9</span>
+          <span class="px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-white/15 text-indigo-100">⏱ ±15 menit</span>
+          <span class="px-2.5 py-0.5 rounded-full text-[11px] font-medium bg-white/15 text-indigo-100">📋 20 Profil (A–T)</span>
+        </div>
+        <h1 class="text-lg sm:text-xl font-extrabold tracking-tight">Urutan Keparahan Profil Sambaran Petir</h1>
+        <p class="text-xs text-indigo-100/90">Disertasi Dadan Irwan • Program Doktor Informatika, Telkom University</p>
+      </div>
+
+      <div class="flex items-center gap-2.5 shrink-0">
+        <div class="bg-white/10 border border-white/20 rounded-xl px-3 py-1.5 text-center hidden sm:block">
+          <div class="text-[10px] uppercase tracking-wider text-indigo-200 font-semibold">Progres Kelompok</div>
+          <div id="header-progress" class="text-sm font-extrabold text-amber-300">0 / 20 Ditandai</div>
+        </div>
+        <button type="button" id="btn-admin-toggle" class="px-3.5 py-2 rounded-xl bg-white/15 hover:bg-white/25 border border-white/25 text-xs font-bold transition cursor-pointer">
+          🔬 Mode Peneliti
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- ================= PANEL PENELITI / ADMIN (TERSEMBUNYI SAMPAI PIN BENAR) ================= -->
+  <section id="admin-panel" class="hidden max-w-5xl w-full mx-auto px-4 sm:px-6 pt-6">
+    <div class="bg-white rounded-2xl border-2 border-indigo-300 shadow-lg overflow-hidden">
+      <div class="bg-slate-900 text-white px-5 sm:px-6 py-4 flex flex-wrap items-center justify-between gap-3">
+        <div>
+          <span class="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-amber-400 text-slate-900">🔬 Ruang Peneliti / Admin (Terbuka)</span>
+          <h2 class="text-base sm:text-lg font-extrabold mt-1">Dashboard Evaluasi & Kunci Internal T9 (20 Profil A–T)</h2>
+        </div>
+        <button type="button" id="btn-admin-lock" class="px-3.5 py-2 rounded-xl bg-white/10 hover:bg-white/20 text-xs font-bold cursor-pointer">
+          🔒 Kunci Kembali
+        </button>
+      </div>
+
+      <div class="p-5 sm:p-6 space-y-6">
+        <!-- Korelasi Langsung terhadap urutan yang sedang disusun di halaman -->
+        <div class="p-4 rounded-xl bg-indigo-50/70 border border-indigo-200">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <h3 class="text-sm font-extrabold text-indigo-950">⚡ Korelasi Langsung (Urutan Saat Ini di Halaman vs. Kunci Internal)</h3>
+            <span class="text-xs font-semibold text-indigo-700">Diperbarui otomatis saat kartu digeser</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+            <div class="bg-white rounded-xl border border-indigo-200 p-3.5 text-center">
+              <div class="text-[11px] font-bold uppercase text-indigo-600">Spearman ρ</div>
+              <div id="live-rho" class="text-2xl font-extrabold text-indigo-950 mt-0.5">-</div>
+            </div>
+            <div class="bg-white rounded-xl border border-sky-200 p-3.5 text-center">
+              <div class="text-[11px] font-bold uppercase text-sky-600">Kendall τ</div>
+              <div id="live-tau" class="text-2xl font-extrabold text-sky-950 mt-0.5">-</div>
+            </div>
+            <div class="bg-white rounded-xl border border-emerald-200 p-3.5 text-center">
+              <div class="text-[11px] font-bold uppercase text-emerald-600">MAE Peringkat</div>
+              <div id="live-mae" class="text-2xl font-extrabold text-emerald-950 mt-0.5">-</div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Upload Massal CSV Responden -->
+        <div>
+          <div class="flex flex-wrap items-center justify-between gap-3 mb-3">
+            <div>
+              <h3 class="text-sm font-extrabold text-slate-900">📊 Evaluasi Massal Berkas CSV Responden (T9_*.csv)</h3>
+              <p class="text-xs text-slate-500">Unggah satu atau banyak file CSV cadangan pakar untuk menghitung ρ, τ, dan MAE peringkat.</p>
+            </div>
+            <label class="px-4 py-2 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-bold cursor-pointer shrink-0">
+              📤 Unggah CSV Responden
+              <input type="file" id="csv-input" accept=".csv" multiple class="hidden">
+            </label>
+          </div>
+          <div id="kpi-row" class="grid grid-cols-2 sm:grid-cols-4 gap-3 mb-3">
+            <div class="p-3 rounded-xl bg-slate-50 border border-slate-200"><div class="text-[11px] text-slate-500 font-semibold">Responden Valid</div><div id="kpi-n" class="text-xl font-extrabold text-slate-900">0</div></div>
+            <div class="p-3 rounded-xl bg-indigo-50 border border-indigo-200"><div class="text-[11px] text-indigo-700 font-semibold">Rata-rata ρ</div><div id="kpi-rho" class="text-xl font-extrabold text-indigo-950">-</div></div>
+            <div class="p-3 rounded-xl bg-sky-50 border border-sky-200"><div class="text-[11px] text-sky-700 font-semibold">Rata-rata τ</div><div id="kpi-tau" class="text-xl font-extrabold text-sky-950">-</div></div>
+            <div class="p-3 rounded-xl bg-emerald-50 border border-emerald-200"><div class="text-[11px] text-emerald-700 font-semibold">Rata-rata MAE</div><div id="kpi-mae" class="text-xl font-extrabold text-emerald-950">-</div></div>
+          </div>
+          <div id="eval-table-wrap" class="overflow-x-auto text-xs text-slate-500">Belum ada berkas CSV responden yang diunggah.</div>
+        </div>
+
+        <!-- Tabel Kunci Internal -->
+        <div class="border-t border-slate-200 pt-4">
+          <div class="flex flex-wrap items-center justify-between gap-2 mb-3">
+            <div>
+              <h3 class="text-sm font-extrabold text-slate-900">🔑 Kunci Acuan Internal (Urut S Tertinggi → Terendah)</h3>
+              <p class="text-xs text-slate-500">Hanya terlihat setelah membuka Mode Peneliti dengan PIN.</p>
+            </div>
+            <button type="button" id="btn-export-key" class="px-3.5 py-2 rounded-xl bg-slate-900 text-white text-xs font-bold cursor-pointer">
+              ⬇️ Ekspor Tabel Kunci (.csv)
+            </button>
+          </div>
+          <div class="overflow-x-auto rounded-xl border border-slate-200">
+            <table class="w-full text-xs text-left border-collapse">
+              <thead>
+                <tr class="bg-slate-100 text-slate-700 border-b border-slate-200">
+                  <th class="px-3 py-2 text-center">Peringkat</th>
+                  <th class="px-3 py-2">Label</th>
+                  <th class="px-3 py-2 text-right">I (kA)</th>
+                  <th class="px-3 py-2 text-right">D (km)</th>
+                  <th class="px-3 py-2 text-right">N</th>
+                  <th class="px-3 py-2 text-right">T (dtk)</th>
+                  <th class="px-3 py-2 text-right">S_kunci_internal</th>
+                </tr>
+              </thead>
+              <tbody id="key-tbody" class="divide-y divide-slate-100"></tbody>
+            </table>
+          </div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ================= VIEW RESPONDEN / PAKAR (PUBLIK) ================= -->
+  <main class="flex-1 w-full max-w-5xl mx-auto px-4 sm:px-6 py-6 space-y-6">
+
+    <!-- Sambutan & Persetujuan -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+      <h2 class="text-base sm:text-lg font-extrabold text-slate-900 flex items-center gap-2">
+        <span>👋</span> Selamat Datang & Persetujuan Partisipasi
+      </h2>
+      <p class="mt-2 text-sm text-slate-600 leading-relaxed">
+        Terima kasih atas kesediaan Bapak/Ibu/Saudara/i berpartisipasi. Penelitian ini menguji apakah urutan tingkat keparahan dari sebuah model sesuai dengan penilaian para ahli petir dan peringatan dini.
+      </p>
+      <p class="mt-2 text-sm text-slate-600 leading-relaxed">
+        <strong>🔒 Kerahasiaan:</strong> Identitas Anda tidak akan dicantumkan. Data yang dikumpulkan hanya digunakan untuk analisis agregat. Anda dapat berhenti kapan saja tanpa konsekuensi.
+      </p>
+      <label class="mt-4 flex items-center gap-3 p-3.5 rounded-xl bg-indigo-50/70 border border-indigo-200 cursor-pointer hover:bg-indigo-50 transition">
+        <input type="checkbox" id="consent" class="w-5 h-5 rounded text-indigo-600 focus:ring-indigo-500 cursor-pointer">
+        <span class="text-sm font-semibold text-indigo-950">✅ Saya bersedia berpartisipasi dan memahami penjelasan di atas.</span>
+      </label>
+    </section>
+
+    <!-- Petunjuk & Parameter -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+      <h2 class="text-base sm:text-lg font-extrabold text-slate-900 flex items-center gap-2">
+        <span>📘</span> Petunjuk & Definisi Parameter
+      </h2>
+      <p class="mt-1.5 text-sm text-slate-600">
+        Terdapat <strong>20 profil sambaran hipotetis (A sampai T)</strong> dengan empat parameter berikut:
+      </p>
+      <div class="mt-4 grid grid-cols-1 sm:grid-cols-2 gap-3 text-sm">
+        <div class="p-3.5 rounded-xl bg-amber-50 border border-amber-200">
+          <div class="font-bold text-amber-950">⚡ I — Kuat Arus (kA)</div>
+          <p class="text-xs sm:text-sm text-amber-900/80 mt-1">Kuat arus sambaran, dalam kA.</p>
+        </div>
+        <div class="p-3.5 rounded-xl bg-sky-50 border border-sky-200">
+          <div class="font-bold text-sky-950">📍 D — Jarak (km)</div>
+          <p class="text-xs sm:text-sm text-sky-900/80 mt-1">Jarak sambaran dari lokasi pengamatan, dalam km. Nilai lebih kecil berarti lebih dekat.</p>
+        </div>
+        <div class="p-3.5 rounded-xl bg-violet-50 border border-violet-200">
+          <div class="font-bold text-violet-950">🌩️ N — Jumlah Sambaran</div>
+          <p class="text-xs sm:text-sm text-violet-900/80 mt-1">Banyaknya sambaran dalam 5 menit (300 detik) terakhir, termasuk sambaran ini sendiri.</p>
+        </div>
+        <div class="p-3.5 rounded-xl bg-emerald-50 border border-emerald-200">
+          <div class="font-bold text-emerald-950">⏱️ T — Jeda Waktu (detik)</div>
+          <p class="text-xs sm:text-sm text-emerald-900/80 mt-1">Jeda waktu sejak sambaran sebelumnya, dalam detik (maks. 3.600 detik). Lebih pendek = lebih rapat.</p>
+        </div>
+      </div>
+      <div class="mt-3 p-3 rounded-xl bg-slate-100 border border-slate-200 text-xs sm:text-sm text-slate-700">
+        💡 <strong>Catatan:</strong> Parameter <strong>N</strong> dan <strong>T</strong> menggambarkan pola kejadian, bukan kekuatan fisik sambaran. Tidak ada jawaban benar atau salah—nilai berdasarkan pengalaman Anda.
+      </div>
+      <div class="mt-3 p-3.5 rounded-xl bg-gradient-to-r from-indigo-50 to-purple-50 border border-indigo-200 text-xs sm:text-sm text-indigo-950">
+        🎯 <strong>Strategi Mudah 2 Tahap:</strong> (1) Tandai dulu tiap kartu ke kelompok <strong>🔴 Tinggi</strong>, <strong>🟡 Sedang</strong>, atau <strong>🟢 Rendah</strong>, lalu klik <strong>Urutkan berdasar kelompok</strong>. (2) Rapikan peringkat <strong>1 (Paling Parah)</strong> sampai <strong>20 (Paling Ringan)</strong> dengan <em>drag-and-drop</em>, tombol ▲/▼, atau pemilih nomor.
+      </div>
+    </section>
+
+    <!-- Daftar Peringkat Interaktif -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+      <div class="flex flex-wrap items-center justify-between gap-3 pb-4 border-b border-slate-200">
+        <div>
+          <h2 class="text-base sm:text-lg font-extrabold text-slate-900">🏆 Urutan Peringkat Anda (1 – 20)</h2>
+          <p class="text-xs text-slate-500 mt-0.5">Peringkat 1 = Paling Parah 🔴 • Peringkat 20 = Paling Ringan 🟢</p>
+        </div>
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" id="sort-by-group" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-indigo-600 text-white hover:bg-indigo-700 transition cursor-pointer">
+            ✨ Urutkan berdasar kelompok
+          </button>
+          <button type="button" id="reset-order" class="px-3.5 py-2 rounded-xl text-xs font-bold bg-slate-100 text-slate-700 hover:bg-slate-200 border border-slate-200 transition cursor-pointer">
+            🔄 Reset (A–T)
+          </button>
+        </div>
+      </div>
+
+      <!-- Filter Cepat -->
+      <div class="mt-3.5 flex flex-wrap items-center gap-1.5 bg-slate-50 border border-slate-200 rounded-xl p-2.5">
+        <button type="button" data-filter="all" class="grp-filter px-3 py-1.5 rounded-lg text-xs font-bold bg-slate-900 text-white cursor-pointer">📋 Semua (<span id="cnt-all">20</span>)</button>
+        <button type="button" data-filter="tinggi" class="grp-filter px-3 py-1.5 rounded-lg text-xs font-bold bg-rose-50 text-rose-700 border border-rose-200 cursor-pointer">🔴 Tinggi (<span id="cnt-tinggi">0</span>)</button>
+        <button type="button" data-filter="sedang" class="grp-filter px-3 py-1.5 rounded-lg text-xs font-bold bg-amber-50 text-amber-800 border border-amber-200 cursor-pointer">🟡 Sedang (<span id="cnt-sedang">0</span>)</button>
+        <button type="button" data-filter="rendah" class="grp-filter px-3 py-1.5 rounded-lg text-xs font-bold bg-emerald-50 text-emerald-700 border border-emerald-200 cursor-pointer">🟢 Rendah (<span id="cnt-rendah">0</span>)</button>
+        <button type="button" data-filter="none" class="grp-filter px-3 py-1.5 rounded-lg text-xs font-bold bg-white text-slate-700 border border-slate-300 cursor-pointer">⚪ Belum (<span id="cnt-none">20</span>)</button>
+      </div>
+      <p id="filter-warn" class="hidden mt-2 text-xs font-semibold text-indigo-700">ℹ️ Saat filter aktif, drag-and-drop dijeda sementara. Klik "Semua" untuk mengurutkan penuh.</p>
+
+      <div id="rank-list" class="mt-4 space-y-2"></div>
+    </section>
+
+    <!-- Data Responden & Opsi Putaran 2 -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+      <h2 class="text-base sm:text-lg font-extrabold text-slate-900 mb-3">👤 Data Responden <span class="text-xs font-normal text-slate-500">(opsional)</span></h2>
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-4">
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Peran</label>
+          <select id="peran" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm bg-white focus:ring-2 focus:ring-indigo-500">
+            <option value="">(pilih)</option>
+            <option>Peneliti</option>
+            <option>Prakirawan</option>
+            <option>Operator sistem peringatan</option>
+            <option>Lainnya</option>
+          </select>
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Lama Pengalaman (tahun)</label>
+          <input type="number" id="pengalaman" min="0" max="80" placeholder="mis. 5" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:ring-2 focus:ring-indigo-500">
+        </div>
+        <div>
+          <label class="block text-xs font-bold text-slate-700 mb-1">Institusi (boleh kosong)</label>
+          <input type="text" id="institusi" placeholder="mis. BMKG / Universitas" class="w-full rounded-xl border border-slate-300 px-3 py-2.5 text-sm focus:ring-2 focus:ring-indigo-500">
+        </div>
+      </div>
+
+      <div class="mt-4 p-4 rounded-xl bg-slate-50 border border-slate-200">
+        <div class="text-xs font-bold text-slate-800 mb-1">🔁 Catatan Putaran Kedua (Delphi) — Opsional</div>
+        <textarea id="catatan_delphi" rows="2" placeholder="Jika Anda mengisi putaran kedua atau ingin menyampaikan alasan perubahan peringkat, tuliskan di sini..." class="w-full rounded-xl border border-slate-300 px-3 py-2 text-sm focus:ring-2 focus:ring-indigo-500"></textarea>
+      </div>
+    </section>
+
+    <!-- Kirim -->
+    <section class="bg-white rounded-2xl border border-slate-200 shadow-sm p-5 sm:p-6">
+      <h2 class="text-base sm:text-lg font-extrabold text-slate-900">🚀 Kirim Jawaban</h2>
+      <p class="text-sm text-slate-600 mt-1">Jawaban akan dikirim ke Google Sheet peneliti dan otomatis diunduh sebagai berkas cadangan CSV.</p>
+      <div id="msg" class="hidden mt-4 p-4 rounded-xl text-sm font-semibold"></div>
+      <div class="mt-4 flex flex-wrap items-center gap-3">
+        <button type="button" id="btn-kirim" class="px-6 py-3 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white font-bold text-sm shadow-md transition cursor-pointer">
+          📨 Kirim & Unduh Cadangan CSV
+        </button>
+        <button type="button" id="btn-redownload" class="hidden px-4 py-3 rounded-xl bg-indigo-50 hover:bg-indigo-100 text-indigo-800 border border-indigo-200 font-bold text-sm cursor-pointer">
+          ⬇️ Unduh Ulang CSV
+        </button>
+      </div>
+    </section>
+  </main>
+
+  <footer class="bg-white border-t border-slate-200 py-4 text-center text-xs text-slate-500">
+    🔒 Kunci nilai S tersembunyi di balik PIN Peneliti. Kode responden dibuat acak.
+  </footer>
+
+  <!-- Modal PIN Peneliti / Admin -->
+  <div id="pin-modal" class="hidden fixed inset-0 z-50 flex items-center justify-center bg-slate-900/75 p-4 backdrop-blur-sm">
+    <div class="bg-white rounded-2xl shadow-2xl border border-slate-200 max-w-sm w-full p-6 text-center">
+      <div class="text-4xl mb-2">🔐</div>
+      <h3 class="text-lg font-extrabold text-slate-900">Akses Mode Peneliti / Admin</h3>
+      <p class="text-xs text-slate-500 mt-1">Masukkan PIN untuk membuka kunci internal & evaluator korelasi.</p>
+      <form id="pin-form" class="mt-4 space-y-3">
+        <input type="password" id="pin-input" placeholder="Masukkan PIN (default: 2026)" class="w-full rounded-xl border border-slate-300 px-3.5 py-2.5 text-center text-sm font-bold tracking-widest focus:ring-2 focus:ring-indigo-500">
+        <p id="pin-err" class="hidden text-xs font-bold text-rose-600">❌ PIN salah. Silakan coba lagi.</p>
+        <div class="flex items-center justify-end gap-2 pt-1">
+          <button type="button" id="pin-cancel" class="px-4 py-2 rounded-xl bg-slate-100 hover:bg-slate-200 text-slate-700 text-xs font-bold cursor-pointer">Batal</button>
+          <button type="submit" class="px-4 py-2 rounded-xl bg-indigo-700 hover:bg-indigo-800 text-white text-xs font-bold cursor-pointer">🚀 Buka Mode Peneliti</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <script>
+    // GANTI DENGAN URL WEB APP GOOGLE APPS SCRIPT (/exec) ANDA
+    const APPS_SCRIPT_URL = "https://script.google.com/macros/s/AKfycbywQrnEhFFXVe9YVf0mlP_BhR__p8jf4tTLpo4PVtUZ72aCfdfNtVJ69Q_RA62uN35I2A/exec";
+
+    const PROFIL = [{"label": "A", "I": 4.89, "D": 10.4, "N": 255, "T": 40.5}, {"label": "B", "I": 14.63, "D": 14.8, "N": 134, "T": 52.2}, {"label": "C", "I": 18.94, "D": 6.7, "N": 26, "T": 35.9}, {"label": "D", "I": 15.8, "D": 8.7, "N": 17, "T": 48.3}, {"label": "E", "I": 3.85, "D": 26.7, "N": 271, "T": 36.5}, {"label": "F", "I": 2.78, "D": 20.4, "N": 440, "T": 21.7}, {"label": "G", "I": 21.86, "D": 23.0, "N": 121, "T": 11.8}, {"label": "H", "I": 13.06, "D": 4.6, "N": 72, "T": 25.0}, {"label": "I", "I": 9.04, "D": 1.9, "N": 105, "T": 7.6}, {"label": "J", "I": 7.19, "D": 3.7, "N": 238, "T": 57.8}, {"label": "K", "I": 10.91, "D": 21.1, "N": 296, "T": 54.3}, {"label": "L", "I": 13.72, "D": 15.1, "N": 403, "T": 47.2}, {"label": "M", "I": 17.78, "D": 11.8, "N": 208, "T": 12.3}, {"label": "N", "I": 19.86, "D": 13.2, "N": 377, "T": 16.3}, {"label": "O", "I": 5.76, "D": 29.0, "N": 313, "T": 1.6}, {"label": "P", "I": 11.79, "D": 0.6, "N": 184, "T": 42.5}, {"label": "Q", "I": 21.4, "D": 17.4, "N": 170, "T": 18.7}, {"label": "R", "I": 10.21, "D": 18.7, "N": 395, "T": 3.6}, {"label": "S", "I": 17.3, "D": 28.5, "N": 342, "T": 27.5}, {"label": "T", "I": 6.57, "D": 24.7, "N": 45, "T": 32.1}];
+    const RAW_DATA = [{"label": "A", "I": 4.89, "D": 10.4, "N": 255, "T": 40.5, "s_enc": 19012}, {"label": "B", "I": 14.63, "D": 14.8, "N": 134, "T": 52.2, "s_enc": 19353}, {"label": "C", "I": 18.94, "D": 6.7, "N": 26, "T": 35.9, "s_enc": 16947}, {"label": "D", "I": 15.8, "D": 8.7, "N": 17, "T": 48.3, "s_enc": 20089}, {"label": "E", "I": 3.85, "D": 26.7, "N": 271, "T": 36.5, "s_enc": 21246}, {"label": "F", "I": 2.78, "D": 20.4, "N": 440, "T": 21.7, "s_enc": 21722}, {"label": "G", "I": 21.86, "D": 23.0, "N": 121, "T": 11.8, "s_enc": 19673}, {"label": "H", "I": 13.06, "D": 4.6, "N": 72, "T": 25.0, "s_enc": 19815}, {"label": "I", "I": 9.04, "D": 1.9, "N": 105, "T": 7.6, "s_enc": 19884}, {"label": "J", "I": 7.19, "D": 3.7, "N": 238, "T": 57.8, "s_enc": 18576}, {"label": "K", "I": 10.91, "D": 21.1, "N": 296, "T": 54.3, "s_enc": 21510}, {"label": "L", "I": 13.72, "D": 15.1, "N": 403, "T": 47.2, "s_enc": 20304}, {"label": "M", "I": 17.78, "D": 11.8, "N": 208, "T": 12.3, "s_enc": 16477}, {"label": "N", "I": 19.86, "D": 13.2, "N": 377, "T": 16.3, "s_enc": 18127}, {"label": "O", "I": 5.76, "D": 29.0, "N": 313, "T": 1.6, "s_enc": 22173}, {"label": "P", "I": 11.79, "D": 0.6, "N": 184, "T": 42.5, "s_enc": 19873}, {"label": "Q", "I": 21.4, "D": 17.4, "N": 170, "T": 18.7, "s_enc": 17120}, {"label": "R", "I": 10.21, "D": 18.7, "N": 395, "T": 3.6, "s_enc": 20243}, {"label": "S", "I": 17.3, "D": 28.5, "N": 342, "T": 27.5, "s_enc": 18483}, {"label": "T", "I": 6.57, "D": 24.7, "N": 45, "T": 32.1, "s_enc": 21136}];
+    const MASK = 0x5A5A;
+    const PIN_TARGET = "2026";
+
+    const N = PROFIL.length;
+    const fmt = (x, d) => Number(x).toFixed(d).replace(".", ",");
+    const GRP_ORDER = { tinggi: 0, sedang: 1, rendah: 2, none: 3 };
+
+    let urutan = PROFIL.map(p => ({ ...p }));
+    let kelompok = {};
+    PROFIL.forEach(p => kelompok[p.label] = "none");
+    let activeFilter = "all";
+    let dragIdx = null;
+    let lastBackup = null;
+
+    let isAdminOpen = false;
+    let keySorted = [];
+    let rankModelMap = {};
+
+    function updateCounts() {
+      const c = { tinggi: 0, sedang: 0, rendah: 0, none: 0 };
+      Object.values(kelompok).forEach(g => c[g] = (c[g] || 0) + 1);
+      document.getElementById("cnt-all").textContent = N;
+      document.getElementById("cnt-tinggi").textContent = c.tinggi;
+      document.getElementById("cnt-sedang").textContent = c.sedang;
+      document.getElementById("cnt-rendah").textContent = c.rendah;
+      document.getElementById("cnt-none").textContent = c.none;
+      document.getElementById("header-progress").textContent = `${N - c.none} / ${N} Ditandai`;
+    }
+
+    function badgeColor(rank) {
+      if (rank <= 6) return "bg-rose-600 text-white";
+      if (rank <= 14) return "bg-amber-400 text-slate-900";
+      return "bg-emerald-600 text-white";
+    }
+
+    function cardBorder(grp) {
+      if (grp === "tinggi") return "border-rose-300 bg-rose-50/40";
+      if (grp === "sedang") return "border-amber-300 bg-amber-50/40";
+      if (grp === "rendah") return "border-emerald-300 bg-emerald-50/40";
+      return "border-slate-200 bg-white";
+    }
+
+    function computeMetrics(labels) {
+      const n = labels.length;
+      let sumD2 = 0, sumAbs = 0;
+      const pairs = [];
+      for (let i = 0; i < n; i++) {
+        const x = rankModelMap[labels[i]];
+        const y = i + 1;
+        sumD2 += (x - y) ** 2;
+        sumAbs += Math.abs(x - y);
+        pairs.push([x, y]);
+      }
+      const rho = 1 - (6 * sumD2) / (n * (n * n - 1));
+      let c = 0, d = 0;
+      for (let i = 0; i < n; i++) for (let j = i + 1; j < n; j++) {
+        const p = (pairs[i][0] - pairs[j][0]) * (pairs[i][1] - pairs[j][1]);
+        if (p > 0) c++; else if (p < 0) d++;
+      }
+      const tau = (c - d) / ((n * (n - 1)) / 2);
+      return { rho, tau, mae: sumAbs / n };
+    }
+
+    function updateLiveAdminMetrics() {
+      if (!isAdminOpen) return;
+      const m = computeMetrics(urutan.map(p => p.label));
+      document.getElementById("live-rho").textContent = fmt(m.rho, 4);
+      document.getElementById("live-tau").textContent = fmt(m.tau, 4);
+      document.getElementById("live-mae").textContent = fmt(m.mae, 2);
+    }
+
+    function render() {
+      updateCounts();
+      const wrap = document.getElementById("rank-list");
+      wrap.innerHTML = "";
+      const isFilt = activeFilter !== "all";
+      document.getElementById("filter-warn").classList.toggle("hidden", !isFilt);
+
+      urutan.forEach((p, idx) => {
+        const grp = kelompok[p.label];
+        if (isFilt && grp !== activeFilter) return;
+        const rank = idx + 1;
+        const el = document.createElement("div");
+        el.dataset.idx = idx;
+        el.draggable = !isFilt;
+        el.className = `rank-card rounded-xl border p-3 flex flex-col md:flex-row md:items-center justify-between gap-3 ${cardBorder(grp)} ${isFilt ? "" : "cursor-grab active:cursor-grabbing"}`;
+
+        let opts = "";
+        for (let r = 1; r <= N; r++) opts += `<option value="${r}" ${r === rank ? "selected" : ""}>#${r}</option>`;
+
+        el.innerHTML = `
+          <div class="flex items-center gap-2.5 min-w-[140px]">
+            <span class="text-slate-400 select-none">⠿</span>
+            <span class="w-8 h-8 rounded-full flex items-center justify-center text-xs font-extrabold ${badgeColor(rank)}">${rank}</span>
+            <span class="w-9 h-9 rounded-lg bg-white border border-slate-300 flex items-center justify-center font-extrabold text-slate-900">${p.label}</span>
+            <span class="text-xs font-bold text-slate-500 hidden sm:inline">${rank === 1 ? "🔥 Parah" : (rank === N ? "🌤️ Ringan" : "")}</span>
+          </div>
+          <div class="grid grid-cols-4 gap-2 text-xs sm:text-sm tabular-nums bg-white/80 md:bg-transparent p-2 md:p-0 rounded-lg flex-1 max-w-md text-right">
+            <div><span class="block text-[10px] text-slate-400 md:hidden">I (kA)</span><strong>${fmt(p.I,2)}</strong> <span class="hidden md:inline text-[10px] text-slate-400">kA</span></div>
+            <div><span class="block text-[10px] text-slate-400 md:hidden">D (km)</span><strong>${fmt(p.D,1)}</strong> <span class="hidden md:inline text-[10px] text-slate-400">km</span></div>
+            <div><span class="block text-[10px] text-slate-400 md:hidden">N</span><strong>${p.N}</strong></div>
+            <div><span class="block text-[10px] text-slate-400 md:hidden">T (dtk)</span><strong>${fmt(p.T,1)}</strong> <span class="hidden md:inline text-[10px] text-slate-400">s</span></div>
+          </div>
+          <div class="flex flex-wrap items-center justify-end gap-1.5">
+            <button type="button" data-l="${p.label}" data-g="tinggi" class="gbtn px-2 py-1 rounded-md text-[11px] font-bold border cursor-pointer ${grp==="tinggi"?"bg-rose-600 text-white border-rose-600":"bg-white text-rose-700 border-rose-200"}">🔴</button>
+            <button type="button" data-l="${p.label}" data-g="sedang" class="gbtn px-2 py-1 rounded-md text-[11px] font-bold border cursor-pointer ${grp==="sedang"?"bg-amber-400 text-slate-900 border-amber-400":"bg-white text-amber-800 border-amber-200"}">🟡</button>
+            <button type="button" data-l="${p.label}" data-g="rendah" class="gbtn px-2 py-1 rounded-md text-[11px] font-bold border cursor-pointer ${grp==="rendah"?"bg-emerald-600 text-white border-emerald-600":"bg-white text-emerald-700 border-emerald-200"}">🟢</button>
+            <select data-idx="${idx}" class="msel rounded-lg border border-slate-300 bg-white px-1.5 py-1 text-xs font-bold">${opts}</select>
+            <button type="button" data-idx="${idx}" data-act="up" ${idx===0?"disabled":""} class="mbtn w-7 h-7 rounded-lg border bg-white text-xs font-bold disabled:opacity-30 cursor-pointer">▲</button>
+            <button type="button" data-idx="${idx}" data-act="down" ${idx===N-1?"disabled":""} class="mbtn w-7 h-7 rounded-lg border bg-white text-xs font-bold disabled:opacity-30 cursor-pointer">▼</button>
+          </div>
+        `;
+
+        if (!isFilt) {
+          el.addEventListener("dragstart", e => { dragIdx = idx; el.classList.add("dragging"); e.dataTransfer.effectAllowed = "move"; });
+          el.addEventListener("dragover", e => { e.preventDefault(); el.classList.add("drop-below"); });
+          el.addEventListener("dragleave", () => el.classList.remove("drop-above","drop-below"));
+          el.addEventListener("drop", e => {
+            e.preventDefault();
+            el.classList.remove("drop-above","drop-below");
+            if (dragIdx === null || dragIdx === idx) return;
+            move(dragIdx, idx);
+          });
+          el.addEventListener("dragend", () => { dragIdx = null; render(); });
+        }
+        wrap.appendChild(el);
+      });
+
+      wrap.querySelectorAll(".gbtn").forEach(b => b.addEventListener("click", () => {
+        const l = b.dataset.l, g = b.dataset.g;
+        kelompok[l] = (kelompok[l] === g) ? "none" : g;
+        render();
+      }));
+      wrap.querySelectorAll(".msel").forEach(s => s.addEventListener("change", () => move(Number(s.dataset.idx), Number(s.value)-1)));
+      wrap.querySelectorAll(".mbtn").forEach(b => b.addEventListener("click", () => {
+        const i = Number(b.dataset.idx);
+        move(i, b.dataset.act === "up" ? i-1 : i+1);
+      }));
+
+      updateLiveAdminMetrics();
+    }
+
+    function move(from, to) {
+      if (from === to || to < 0 || to >= N) return;
+      const [item] = urutan.splice(from, 1);
+      urutan.splice(to, 0, item);
+      render();
+    }
+
+    document.querySelectorAll(".grp-filter").forEach(b => b.addEventListener("click", () => {
+      activeFilter = b.dataset.filter;
+      render();
+    }));
+
+    document.getElementById("sort-by-group").addEventListener("click", () => {
+      activeFilter = "all";
+      urutan.sort((a,b) => (GRP_ORDER[kelompok[a.label]] - GRP_ORDER[kelompok[b.label]]) || a.label.localeCompare(b.label));
+      render();
+    });
+
+    document.getElementById("reset-order").addEventListener("click", () => {
+      activeFilter = "all";
+      urutan = PROFIL.map(p => ({ ...p }));
+      PROFIL.forEach(p => kelompok[p.label] = "none");
+      render();
+    });
+
+    // ---- Admin / Peneliti Mode Logic ----
+    function initKey() {
+      keySorted = RAW_DATA.map(r => ({
+        label: r.label, I: r.I, D: r.D, N: r.N, T: r.T,
+        S: (r.s_enc ^ MASK) / 10000
+      })).sort((a, b) => b.S - a.S);
+      rankModelMap = {};
+      keySorted.forEach((item, i) => { item.rank = i + 1; rankModelMap[item.label] = i + 1; });
+
+      document.getElementById("key-tbody").innerHTML = keySorted.map(r => `
+        <tr class="hover:bg-indigo-50/40">
+          <td class="px-3 py-2 text-center font-bold text-indigo-800">${r.rank}</td>
+          <td class="px-3 py-2 font-extrabold">${r.label}</td>
+          <td class="px-3 py-2 text-right tabular-nums">${fmt(r.I,2)}</td>
+          <td class="px-3 py-2 text-right tabular-nums">${fmt(r.D,1)}</td>
+          <td class="px-3 py-2 text-right tabular-nums">${r.N}</td>
+          <td class="px-3 py-2 text-right tabular-nums">${fmt(r.T,1)}</td>
+          <td class="px-3 py-2 text-right tabular-nums font-bold text-indigo-700">${fmt(r.S,4)}</td>
+        </tr>
+      `).join("");
+    }
+
+    const pinModal = document.getElementById("pin-modal");
+    const adminPanel = document.getElementById("admin-panel");
+    const toggleBtn = document.getElementById("btn-admin-toggle");
+
+    toggleBtn.addEventListener("click", () => {
+      if (isAdminOpen) {
+        adminPanel.scrollIntoView({ behavior: "smooth", block: "start" });
+      } else {
+        document.getElementById("pin-input").value = "";
+        document.getElementById("pin-err").classList.add("hidden");
+        pinModal.classList.remove("hidden");
+        setTimeout(() => document.getElementById("pin-input").focus(), 50);
+      }
+    });
+
+    document.getElementById("pin-cancel").addEventListener("click", () => pinModal.classList.add("hidden"));
+    document.getElementById("pin-form").addEventListener("submit", e => {
+      e.preventDefault();
+      if (document.getElementById("pin-input").value.trim() === PIN_TARGET) {
+        pinModal.classList.add("hidden");
+        initKey();
+        isAdminOpen = true;
+        toggleBtn.textContent = "🔬 Panel Peneliti Terbuka";
+        adminPanel.classList.remove("hidden");
+        updateLiveAdminMetrics();
+        adminPanel.scrollIntoView({ behavior: "smooth", block: "start" });
+      } else {
+        document.getElementById("pin-err").classList.remove("hidden");
+      }
+    });
+
+    document.getElementById("btn-admin-lock").addEventListener("click", () => {
+      isAdminOpen = false;
+      adminPanel.classList.add("hidden");
+      toggleBtn.textContent = "🔬 Mode Peneliti";
+    });
+
+    document.getElementById("btn-export-key").addEventListener("click", () => {
+      const rows = [["peringkat_model","label","I","D","N","T","S_kunci_internal"]];
+      keySorted.forEach(r => rows.push([r.rank, r.label, r.I, r.D, r.N, r.T, r.S.toFixed(4)]));
+      const blob = new Blob([rows.map(r => r.join(",")).join("\n")], { type: "text/csv;charset=utf-8" });
+      const a = document.createElement("a"); a.href = URL.createObjectURL(blob); a.download = "kunci_T9_terurut.csv"; a.click();
+    });
+
+    function parseLine(line) {
+      const out = []; let cur = "", q = false;
+      for (let i = 0; i < line.length; i++) {
+        const ch = line[i];
+        if (ch === '"') { if (q && line[i+1] === '"') { cur += '"'; i++; } else q = !q; }
+        else if (ch === ',' && !q) { out.push(cur); cur = ""; }
+        else cur += ch;
+      }
+      out.push(cur); return out;
+    }
+
+    document.getElementById("csv-input").addEventListener("change", async e => {
+      const files = Array.from(e.target.files || []);
+      const results = [];
+      for (const f of files) {
+        const lines = (await f.text()).split(/\r?\n/).filter(l => l.trim());
+        if (lines.length < 2) continue;
+        const h = parseLine(lines[0]).map(x => x.trim().toLowerCase());
+        const iK = h.indexOf("kode_responden"), iP = h.indexOf("peran"), iR = h.indexOf("peringkat"), iL = h.indexOf("label");
+        if (iR < 0 || iL < 0) continue;
+        const entries = []; let kode = f.name, peran = "-";
+        for (let i = 1; i < lines.length; i++) {
+          const col = parseLine(lines[i]);
+          if (iK >= 0 && col[iK]) kode = col[iK];
+          if (iP >= 0 && col[iP]) peran = col[iP];
+          entries.push({ r: Number(col[iR]), l: String(col[iL] || "").trim().toUpperCase() });
+        }
+        entries.sort((a,b) => a.r - b.r);
+        const labels = entries.map(x => x.l).filter(l => rankModelMap[l]);
+        if (new Set(labels).size === 20) {
+          results.push({ kode, peran, ...computeMetrics(labels) });
+        }
+      }
+      if (!results.length) {
+        document.getElementById("eval-table-wrap").innerHTML = `<p class="text-rose-600 font-semibold">⚠️ Tidak ada berkas CSV valid (harus memuat 20 profil unik A–T).</p>`;
+        return;
+      }
+      const avg = k => results.reduce((a,b) => a + b[k], 0) / results.length;
+      document.getElementById("kpi-n").textContent = results.length;
+      document.getElementById("kpi-rho").textContent = fmt(avg("rho"), 4);
+      document.getElementById("kpi-tau").textContent = fmt(avg("tau"), 4);
+      document.getElementById("kpi-mae").textContent = fmt(avg("mae"), 2);
+
+      document.getElementById("eval-table-wrap").innerHTML = `
+        <table class="w-full text-xs text-left border-collapse border border-slate-200 rounded-xl overflow-hidden">
+          <thead class="bg-slate-100 text-slate-700">
+            <tr><th class="px-3 py-2">Kode</th><th class="px-3 py-2">Peran</th><th class="px-3 py-2 text-right">Spearman ρ</th><th class="px-3 py-2 text-right">Kendall τ</th><th class="px-3 py-2 text-right">MAE</th></tr>
+          </thead>
+          <tbody class="divide-y divide-slate-100">
+            ${results.map(r => `<tr><td class="px-3 py-2 font-bold">${r.kode}</td><td class="px-3 py-2">${r.peran}</td><td class="px-3 py-2 text-right font-bold text-indigo-700">${fmt(r.rho,4)}</td><td class="px-3 py-2 text-right font-bold text-sky-700">${fmt(r.tau,4)}</td><td class="px-3 py-2 text-right">${fmt(r.mae,2)}</td></tr>`).join("")}
+          </tbody>
+        </table>
+      `;
+    });
+
+    // ---- Kirim Responden ----
+    function downloadCsv(csv, filename) {
+      const blob = new Blob([csv], { type: "text/csv;charset=utf-8" });
+      const url = URL.createObjectURL(blob);
+      const a = document.createElement("a");
+      a.href = url; a.download = filename; a.click();
+      URL.revokeObjectURL(url);
+    }
+
+    function showMsg(type, html) {
+      const m = document.getElementById("msg");
+      m.className = "mt-4 p-4 rounded-xl text-sm font-semibold " + (
+        type === "ok" ? "bg-emerald-50 text-emerald-800 border border-emerald-200" :
+        type === "warn" ? "bg-amber-50 text-amber-900 border border-amber-200" :
+        "bg-rose-50 text-rose-800 border border-rose-200"
+      );
+      m.innerHTML = html;
+      m.classList.remove("hidden");
+    }
+
+    document.getElementById("btn-redownload").addEventListener("click", () => {
+      if (lastBackup) downloadCsv(lastBackup.csv, lastBackup.filename);
+    });
+
+    document.getElementById("btn-kirim").addEventListener("click", () => {
+      if (!document.getElementById("consent").checked) {
+        showMsg("err", "⚠️ Mohon centang kotak persetujuan terlebih dahulu.");
+        return;
+      }
+      const kode = "R" + Math.random().toString(36).slice(2, 8).toUpperCase();
+      const waktu = new Date().toISOString();
+      const peran = document.getElementById("peran").value;
+      const pengalaman = document.getElementById("pengalaman").value;
+      const institusi = document.getElementById("institusi").value.replace(/["\n,]/g, " ");
+      const catatan = document.getElementById("catatan_delphi").value.replace(/["\n,]/g, " ");
+      const peringkat = urutan.map(p => p.label);
+      const kelompokArr = peringkat.map(l => kelompok[l]);
+
+      const rows = [["kode_responden","waktu_utc","peran","pengalaman_tahun","institusi","peringkat","label","kelompok_awal","catatan_delphi"]];
+      peringkat.forEach((lbl, i) => rows.push([kode, waktu, peran, pengalaman, institusi, i+1, lbl, kelompokArr[i], catatan]));
+      const csv = rows.map(r => r.map(c => `"${String(c??"").replace(/"/g,'""')}"`).join(",")).join("\n");
+      const filename = `T9_${kode}.csv`;
+      lastBackup = { csv, filename };
+      downloadCsv(csv, filename);
+      document.getElementById("btn-redownload").classList.remove("hidden");
+
+      const payload = { kode, waktu, peran, pengalaman, institusi, peringkat, kelompok: kelompokArr, catatan };
+      if (!APPS_SCRIPT_URL || APPS_SCRIPT_URL.startsWith("[PERLU")) {
+        showMsg("warn", `📦 URL Google Sheet belum diisi. Berkas cadangan <strong>${filename}</strong> sudah diunduh (kode: <strong>${kode}</strong>).`);
+        return;
+      }
+      fetch(APPS_SCRIPT_URL, {
+        method: "POST",
+        mode: "no-cors",
+        headers: { "Content-Type": "text/plain;charset=utf-8" },
+        body: JSON.stringify(payload)
+      }).then(() => {
+        showMsg("ok", `🎉 Terima kasih! Jawaban Anda berhasil dikirim ke peneliti dan dicadangkan sebagai <strong>${filename}</strong> (kode: <strong>${kode}</strong>).`);
+      }).catch(() => {
+        showMsg("err", `❌ Pengiriman gagal. Tenang, berkas cadangan <strong>${filename}</strong> sudah tersimpan di perangkat Anda.`);
+      });
+    });
+
+    render();
+  </script>
+</body>
+</html>
